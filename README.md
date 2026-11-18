@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.10.1'
+    implementation 'com.github.kkaHeng:hdsl:26.10.2'
 }
 ```
 
@@ -47,7 +47,7 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.10.1"
+hdsl = "26.10.2"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
@@ -110,6 +110,48 @@ setContentView(build(linear(root -> {
 ```
 
 `root.view(...)` 添加控件，`root.layout(...)` 添加布局。
+
+---
+
+## view / layout 的展开规则
+
+`ref/layout/` 下 5 个接口、每个 10 个 default 方法，合计 50 个签名。这不是写多了，是一张乘法表：
+
+| 维度 | 取值 | 个数 |
+|---|---|---|
+| 添加方式（一个接口一种） | 无参 / 索引 / 尺寸 / 参数 / 索引 + 参数 | 5 |
+| 控件类别（每个接口内） | `view`（View）/ `layout`（ViewGroup） | 2 |
+| 来源（每个类别内） | `Element` / 裸实例 / 实例 + 配置 / 裸 `Class` / `Class` + 配置 | 5 |
+
+5 × 2 × 5 = 50，一个不多一个不少。
+
+**规则一：一个接口对应一种原生 `addView`。**
+
+| 接口 | 对应的原生添加 |
+|---|---|
+| `AddViewAction` | `addView(View)` |
+| `AddViewIndexAction` | `addView(View, int)` |
+| `AddViewSizeAction` | `addView(View, int, int)` |
+| `AddViewParamsAction` | `addView(View, LayoutParams)` |
+| `AddViewIndexParamsAction` | `addView(View, int, LayoutParams)` |
+
+**规则二：接口内 `view` 与 `layout` 严格同构。** 两个方法名各写五份，`layout` 只是把 `View` 换成 `ViewGroup`、把配置器从 `RefView` 换成 `RefLayout`。所以任何接口里 `view` 与 `layout` 永远成对出现、数量永远相等。
+
+**规则三：新增一种添加方式 = 新增一个接口。** `implements Reference<V>, ReturnMe<V, T>, CtxProvider`，写满 10 个 default 方法，再让 `RefLayout` implements 它，原有五个接口一行都不用改。规则短到这个程度，所以它不需要模板文件——照着现有接口抄一遍就是全部。
+
+把五个接口摊开看，就是这张表（每行一种添加方式，每列一种来源）：
+
+```java
+view(Element)            view(View)            view(View, Method)
+view(Element, 0)         view(View, 0)         view(View, 0, Method)
+view(Element, 0, -2)     view(View, 0, -2)     view(View, 0, -2, Method)
+view(Element, params)    view(View, params)    view(View, params, Method)
+view(Element, 0, params) view(View, 0, params) view(View, 0, params, Method)
+```
+
+`layout` 侧同构（`View` → `ViewGroup`，`RefView` → `RefLayout`）；`Class` 版把上面 `View` 那两列替换掉即可。
+
+签名顺序固定为「**来源 → 添加方式的参数（索引 / 尺寸 / 参数）→ 配置器**」。配置器只出现在「实例 / `Class`」的带配置重载里；`Element` 版把配置收在构件内部（`text(tv -> ...)`），所以不带 `Method` 参数。
 
 ---
 

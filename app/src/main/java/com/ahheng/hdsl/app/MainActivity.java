@@ -117,6 +117,24 @@ public class MainActivity extends AppCompatActivity implements HDSL {
                 demoImage(box);
                 demoLayouts(box);
 
+                // ============ 四、布局参数 ============
+                h2(box, "四、布局参数：weight");
+                para(box, "weight 是布局参数的属性，不是控件自己的属性。所以它挂在容器上，调用时点名子控件——两种写法都能用。");
+                code(box, "// 引用版：块里拿到的就是那个子控件\n" +
+                        "row.view(text(tv -> {\n" +
+                        "    tv.size(0, -2).text(\"左\");\n" +
+                        "    row.weight(tv, 1f);\n" +
+                        "}));\n" +
+                        "\n" +
+                        "// 控件版：手里有实例\n" +
+                        "row.view(right, 0, -2);\n" +
+                        "row.weight(right, 2f);\n" +
+                        "\n" +
+                        "// 权重总和：节点自己的属性\n" +
+                        "row.weightSum(4f);");
+                para(box, "宽度必须是 0，weight 分的是剩余空间；weightSum 大于权重之和时，多出来的部分留空。");
+                demoWeight(box);
+
                 // ============ 页脚 ============
                 box.view(view(line -> line.size(-1, 1).marginTopDp(32).backgroundColor(getColor(R.color.md_outline_variant))));
                 para(box, "本项目采用 MIT License 开源协议");
@@ -199,8 +217,8 @@ public class MainActivity extends AppCompatActivity implements HDSL {
                 case 3: // 索引版：插到最前面
                     row.view(text(tv -> mono(tv, sig)), 0);
                     break;
-                case 4: // 参数版
-                    row.view(text(tv -> mono(tv, sig)), new LinearLayout.LayoutParams(0, -2, 1f));
+                case 4: // 参数版（weight 有专法，见第四节）
+                    row.view(text(tv -> mono(tv, sig)), new LinearLayout.LayoutParams(-2, -2));
                     break;
                 case 5: // 索引 + 参数版
                     row.view(text(tv -> mono(tv, sig)), 0, new LinearLayout.LayoutParams(-2, -2));
@@ -302,7 +320,8 @@ public class MainActivity extends AppCompatActivity implements HDSL {
                             .textColor(getColor(R.color.md_primary))
                             .gravity(Gravity.END | Gravity.CENTER_VERTICAL);
                     value[0] = tv.ref(); // ref() 逃逸，存原生引用
-                }), new LinearLayout.LayoutParams(0, -2, 1f)); // 参数版：weight 撑满
+                    row.weight(tv, 1f); // 引用版：撑满剩余宽度
+                }));
             }));
             area.view(seek(sb -> {
                 sb.size(-1, -2).marginTopDp(4).max(100).progress(50)
@@ -385,6 +404,40 @@ public class MainActivity extends AppCompatActivity implements HDSL {
         });
     }
 
+    // ============ 权重演示 ============
+    private void demoWeight(RefLinear<LinearLayout, ?> box) {
+        card(box, area -> {
+            h3(area, "权重：1 : 2 : 3");
+            area.layout(linear(row -> {
+                row.size(-1, -2).marginTopDp(10).horizontal();
+                weightBlock(row, "1f", 1f, R.color.md_primary_container, R.color.md_on_primary_container);
+                weightBlock(row, "2f", 2f, R.color.md_secondary_container, R.color.md_on_secondary_container);
+                weightBlock(row, "3f", 3f, R.color.md_tertiary_container, R.color.md_on_tertiary_container);
+            }));
+
+            h3(area, "权重总和：weightSum(4f)");
+            para(area, "两个 1f 合计只占一半，多出来的 2f 留空。");
+            area.layout(linear(row -> {
+                row.size(-1, -2).marginTopDp(10).horizontal().weightSum(4f);
+                weightBlock(row, "1f", 1f, R.color.md_primary_container, R.color.md_on_primary_container);
+                weightBlock(row, "1f", 1f, R.color.md_secondary_container, R.color.md_on_secondary_container);
+            }));
+        });
+    }
+
+    // 参与权重分配的色块。宽度交给 weight，所以必须是 0
+    private void weightBlock(RefLinear<LinearLayout, ?> row, String label, float weight, int bgColor, int fgColor) {
+        row.view(text(tv -> {
+            tv.size(0, -2).paddingVerticalDp(12).text(label).textSizeDp(12)
+                    .gravity(Gravity.CENTER).textColor(getColor(fgColor));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(getColor(bgColor));
+            g.setCornerRadius(tv.dp2px(8f));
+            tv.ref().setBackground(g); // ref() 逃逸
+            row.weight(tv, weight); // 引用版：块里就是那个子控件
+        }));
+    }
+
     // ============ Markdown 组件 ============
 
     // H1 标题
@@ -449,7 +502,8 @@ public class MainActivity extends AppCompatActivity implements HDSL {
                 t.size(0, -2).paddingLeftDp(10)
                         .text(text).textSizeDp(14).textColor(getColor(R.color.md_on_surface))
                         .gravity(Gravity.CENTER_VERTICAL);
-            }), new LinearLayout.LayoutParams(0, -2, 1f));
+                q.weight(t, 1f); // 引用版：撑满剩余宽度
+            }));
         }));
     }
 

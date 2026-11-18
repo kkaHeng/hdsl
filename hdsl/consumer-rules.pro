@@ -1,8 +1,1 @@
-# 仅保留被 @Type 标注的类自己的字段，内部类字段不继承
--keepclassmembers @com.kkaheng.ui.layout.annotation.Type class * {
-    <fields>;
-}
-
-# 保留注解接口
--keep interface com.kkaheng.ui.layout.annotation.Type
--keepattributes *Annotation*
+# 本库无需任何 keep 规则：纯运行时布局构造，不使用注解，也不基于字符串反射创建控件。

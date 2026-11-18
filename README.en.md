@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.10.1'
+    implementation 'com.github.kkaHeng:hdsl:26.10.2'
 }
 ```
 
@@ -47,7 +47,7 @@ Declare it first:
 
 ```toml
 [versions]
-hdsl = "26.10.1"
+hdsl = "26.10.2"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
@@ -110,6 +110,48 @@ setContentView(build(linear(root -> {
 ```
 
 `root.view(...)` adds a widget, `root.layout(...)` adds a layout.
+
+---
+
+## How view / layout expand
+
+`ref/layout/` holds 5 interfaces, 10 default methods each — 50 signatures in total. That's not verbosity, it's a multiplication table:
+
+| Dimension | Values | Count |
+|---|---|---|
+| Adding style (one interface per style) | plain / index / size / params / index + params | 5 |
+| Widget kind (inside each interface) | `view` (View) / `layout` (ViewGroup) | 2 |
+| Source (inside each kind) | `Element` / bare instance / instance + configurator / bare `Class` / `Class` + configurator | 5 |
+
+5 × 2 × 5 = 50 — not one more, not one less.
+
+**Rule 1: one interface per native `addView`.**
+
+| Interface | Native call it wraps |
+|---|---|
+| `AddViewAction` | `addView(View)` |
+| `AddViewIndexAction` | `addView(View, int)` |
+| `AddViewSizeAction` | `addView(View, int, int)` |
+| `AddViewParamsAction` | `addView(View, LayoutParams)` |
+| `AddViewIndexParamsAction` | `addView(View, int, LayoutParams)` |
+
+**Rule 2: `view` and `layout` are strictly isomorphic inside an interface.** Each name is written five times; `layout` only swaps `View` for `ViewGroup` and `RefView` for `RefLayout`. That's why they always come in pairs, always in equal numbers.
+
+**Rule 3: a new adding style means a new interface.** `implements Reference<V>, ReturnMe<V, T>, CtxProvider`, write the 10 default methods, then let `RefLayout` implement it — not a single line of the existing five changes. The rule is short enough that it needs no template file: copying an existing interface is the whole job.
+
+Spread the five interfaces out and you get this table (one adding style per row, one source per column):
+
+```java
+view(Element)            view(View)            view(View, Method)
+view(Element, 0)         view(View, 0)         view(View, 0, Method)
+view(Element, 0, -2)     view(View, 0, -2)     view(View, 0, -2, Method)
+view(Element, params)    view(View, params)    view(View, params, Method)
+view(Element, 0, params) view(View, 0, params) view(View, 0, params, Method)
+```
+
+`layout` mirrors it (`View` → `ViewGroup`, `RefView` → `RefLayout`); the `Class` variants simply replace the two `View` columns.
+
+Parameter order is always **source → the adding style's arguments (index / size / params) → configurator**. The configurator only appears on the "instance / `Class`" overloads; the `Element` form carries its configuration inside the builder (`text(tv -> ...)`), which is why it takes no `Method`.
 
 ---
 
