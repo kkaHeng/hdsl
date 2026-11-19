@@ -130,9 +130,9 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return minHeight(dp2px(height));
     }
 
-    // 边距属性
+    // 外边距属性
 
-    // 设置边距。像素
+    // 设置布局外边距。像素
     public T margin(int left, int top, int right, int bottom) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -142,22 +142,22 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置边距。像素
+    // 设置布局外边距。像素
     public T margin(int margin) {
         return margin(margin, margin, margin, margin);
     }
 
-    // 设置边距。DP
+    // 设置布局外边距。DP
     public T marginDp(float left, float top, float right, float bottom) {
         return margin(dp2px(left), dp2px(top), dp2px(right), dp2px(bottom));
     }
 
-    // 设置边距。DP
+    // 设置布局外边距。DP
     public T marginDp(float margin) {
         return marginDp(margin, margin, margin, margin);
     }
 
-    // 设置左边距。像素
+    // 设置布局左边距。像素
     public T marginLeft(int margin) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -167,12 +167,12 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置左边距。DP
+    // 设置布局左边距。DP
     public T marginLeftDp(float margin) {
         return marginLeft(dp2px(margin));
     }
 
-    // 设置上边距。像素
+    // 设置布局上边距。像素
     public T marginTop(int margin) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -182,12 +182,12 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置上边距。DP
+    // 设置布局上边距。DP
     public T marginTopDp(float margin) {
         return marginTop(dp2px(margin));
     }
 
-    // 设置右边距。像素
+    // 设置布局右边距。像素
     public T marginRight(int margin) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -197,12 +197,12 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置右边距。DP
+    // 设置布局右边距。DP
     public T marginRightDp(float margin) {
         return marginRight(dp2px(margin));
     }
 
-    // 设置下边距。像素
+    // 设置布局下边距。像素
     public T marginBottom(int margin) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -212,32 +212,32 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置下边距。DP
+    // 设置布局下边距。DP
     public T marginBottomDp(float margin) {
         return marginBottom(dp2px(margin));
     }
 
-    // 设置水平边距。像素
+    // 设置布局水平边距。像素
     public T marginHorizontal(int margin) {
         return margin(margin, 0, margin, 0);
     }
 
-    // 设置水平边距。DP
+    // 设置布局水平边距。DP
     public T marginHorizontalDp(float margin) {
         return marginHorizontal(dp2px(margin));
     }
 
-    // 设置垂直边距。像素
+    // 设置布局垂直边距。像素
     public T marginVertical(int margin) {
         return margin(0, margin, 0, margin);
     }
 
-    // 设置垂直边距。DP
+    // 设置布局垂直边距。DP
     public T marginVerticalDp(float margin) {
         return marginVertical(dp2px(margin));
     }
 
-    // 设置起始边距。像素
+    // 设置布局起始边距。像素
     public T marginStart(int margin) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -247,12 +247,12 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置起始边距。DP
+    // 设置布局起始边距。DP
     public T marginStartDp(float margin) {
         return marginStart(dp2px(margin));
     }
 
-    // 设置结束边距。像素
+    // 设置布局结束边距。像素
     public T marginEnd(int margin) {
         ViewGroup.LayoutParams pms = layoutParams();
         if (pms instanceof ViewGroup.MarginLayoutParams) {
@@ -262,7 +262,7 @@ public class RefView <V extends View, T extends RefView<V, T>>
         return me();
     }
 
-    // 设置结束边距。DP
+    // 设置布局结束边距。DP
     public T marginEndDp(float margin) {
         return marginEnd(dp2px(margin));
     }
@@ -623,28 +623,37 @@ public class RefView <V extends View, T extends RefView<V, T>>
     }
 
     // 获取 Drawable，自动识别 drawable/mipmap/attr 资源
-    protected Drawable drawable(int id) {
+    protected Drawable drawable(int resId) {
         Resources res = ctx().getResources();
-        String type = res.getResourceTypeName(id);
+        String type = res.getResourceTypeName(resId);
         if ("attr".equals(type)) {
-            // 属性资源，交给主题解析
-            TypedValue value = new TypedValue();
-            if (ctx().getTheme().resolveAttribute(id, value, true)) {
-                if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-                    // 解析出的是颜色，包装成纯色图
+            // 解析资源
+            TypedValue value = resolve(ctx().getTheme(), resId);
+            if (value.resourceId != 0) {
+                return ctx().getDrawable(value.resourceId);
+            } else {
+                if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT &&
+                    value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
                     return new ColorDrawable(value.data);
-                }
-                if (value.resourceId != 0) {
-                    // 解析出的是资源，再确认一下类型
-                    String real = res.getResourceTypeName(value.resourceId);
-                    if ("drawable".equals(real) || "mipmap".equals(real)) {
-                        return ctx().getDrawable(value.resourceId);
-                    }
+                } else {
+                    throw new IllegalArgumentException(res.getResourceName(resId) + " 不是可绘制对象或颜色值");
                 }
             }
-            return null; // 主题里没找到这个属性
+        } else if ("drawable".equals(type) || "mipmap".equals(type) || "color".equals(type)) {
+            return ctx().getDrawable(resId);
+        } else {
+            throw new IllegalArgumentException("传入的资源 " + res.getResourceName(resId) + " 不是或不含可绘制对象");
         }
-        return ctx().getDrawable(id); // drawable/mipmap 直接加载
+    }
+
+    // 解析 attr 资源
+    private static TypedValue resolve(Resources.Theme theme, int resId) {
+        TypedValue value = new TypedValue();
+        if (theme.resolveAttribute(resId, value, true)) {
+            return value;
+        } else {
+            throw new IllegalArgumentException("我没找到 " + theme.getResources().getResourceName(resId) + "，你自己检查主题继承链吧");
+        }
     }
 
 }

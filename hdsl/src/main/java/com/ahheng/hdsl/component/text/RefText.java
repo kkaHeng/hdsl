@@ -1,4 +1,4 @@
-package com.ahheng.hdsl.ref;
+package com.ahheng.hdsl.component.text;
 
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -6,17 +6,18 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.widget.TextView;
 
+import com.ahheng.hdsl.CtxProvider;
+import com.ahheng.hdsl.component.Component;
+import com.ahheng.hdsl.md.Method;
 import com.ahheng.hdsl.ref.RefView;
+import com.ahheng.hdsl.util.HUtils;
 
 // 文本框引用
-public class RefText <V extends TextView, T extends RefText<V, T>>
-        extends RefView<V, T> {
+public class RefText <V extends TextView, T extends RefText<V, T>> extends RefView<V, T> {
 
-    public RefText(V view) {
-        super(view);
+    public RefText(V ref) {
+        super(ref);
     }
-
-    // 文本属性
 
     // 设置文本
     public T text(CharSequence text) {
@@ -97,14 +98,14 @@ public class RefText <V extends TextView, T extends RefText<V, T>>
     }
 
     // 设置文本可选中
-    public T textIsSelectable(boolean selectable) {
+    public T selectable(boolean selectable) {
         ref().setTextIsSelectable(selectable);
         return me();
     }
 
     // 设置文本可选中
-    public T textIsSelectable() {
-        return textIsSelectable(true);
+    public T selectable() {
+        return selectable(true);
     }
 
     // 设置字体
@@ -137,19 +138,19 @@ public class RefText <V extends TextView, T extends RefText<V, T>>
         return me();
     }
 
-    // 设置宽度
+    // 设置宽度。字符
     public T ems(int ems) {
         ref().setEms(ems);
         return me();
     }
 
-    // 设置最小宽度
+    // 设置最小宽度。字符
     public T minEms(int ems) {
         ref().setMinEms(ems);
         return me();
     }
 
-    // 设置最大宽度
+    // 设置最大宽度。字符
     public T maxEms(int ems) {
         ref().setMaxEms(ems);
         return me();
@@ -175,6 +176,25 @@ public class RefText <V extends TextView, T extends RefText<V, T>>
     // 设置最大高度。DP
     public T maxHeightDp(float height) {
         return maxHeight(dp2px(height));
+    }
+
+    public interface HText extends CtxProvider {
+
+        // 直接创建文本框并配置
+        default Component<TextView, RefText<TextView, ?>> Text(Method<RefText<TextView,?>> md) {
+            return Text(new TextView(ctx()), md);
+        }
+
+        // 给定类型创建文本框并配置
+        default <T extends TextView> Component<T, RefText<T, ?>> Text(Class<T> clazz, Method<RefText<T,?>> md) {
+            return Text(HUtils.create(ctx(), clazz), md);
+        }
+
+        // 给定文本框并配置
+        default <T extends TextView> Component<T, RefText<T, ?>> Text(T view, Method<RefText<T, ?>> md) {
+            return new Component<>(new RefText<>(view), md);
+        }
+
     }
 
 }

@@ -1,26 +1,26 @@
 package com.ahheng.hdsl.ref.layout;
 
-import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
 import com.ahheng.hdsl.CtxProvider;
 import com.ahheng.hdsl.ReturnMe;
-import com.ahheng.hdsl.md.Element;
+import com.ahheng.hdsl.component.Component;
 import com.ahheng.hdsl.md.Method;
 import com.ahheng.hdsl.ref.RefLayout;
 import com.ahheng.hdsl.ref.RefView;
 import com.ahheng.hdsl.ref.Reference;
+import com.ahheng.hdsl.util.HUtils;
 
 import java.util.Objects;
 
 // 添加控件操作
 // 组合：
-// addView(Element)
 // addView(View)
 // addView(View, Method)
 // addView(Class)
 // addView(Class, Method)
+// addView(Component)
 public interface AddViewAction <V extends ViewGroup, T extends AddViewAction<V, T>>
         extends Reference<V>, ReturnMe<V, T>, CtxProvider {
 
@@ -41,32 +41,13 @@ public interface AddViewAction <V extends ViewGroup, T extends AddViewAction<V, 
 
     // 创建添加一个控件
     default T view(Class<? extends View> clazz) {
-        Objects.requireNonNull(clazz, "无法利用空气创建控件");
-        try {
-            return view(clazz.getConstructor(Context.class).newInstance(ctx()));
-        } catch(Exception e) {
-            throw new IllegalStateException("创建不了 " + clazz.getName());
-        }
+        return view(HUtils.create(ctx(), clazz));
     }
 
     // 创建添加一个控件，并且配置属性
     default <R extends View> T view(Class<R> clazz, Method<RefView<R, ?>> method) {
-        Objects.requireNonNull(clazz, "无法利用空气创建控件");
         Objects.requireNonNull(method, "无法执行空气");
-        try {
-            return view(clazz.getConstructor(Context.class).newInstance(ctx()), method);
-        } catch(Exception e) {
-            throw new IllegalStateException("创建不了 " + clazz.getName());
-        }
-    }
-
-    // 构建添加一个控件
-    default <R extends View> T view(Element<R> element) {
-        Objects.requireNonNull(element, "无法利用空气创建控件");
-        R view = element.create(ctx());
-        ref().addView(view);
-        element.configure(view);
-        return me();
+        return view(HUtils.create(ctx(), clazz), method);
     }
 
     // 添加一个布局
@@ -86,31 +67,20 @@ public interface AddViewAction <V extends ViewGroup, T extends AddViewAction<V, 
 
     // 创建添加一个布局
     default T layout(Class<? extends ViewGroup> clazz) {
-        Objects.requireNonNull(clazz, "无法利用空气创建控件");
-        try {
-            return layout(clazz.getConstructor(Context.class).newInstance(ctx()));
-        } catch(Exception e) {
-            throw new IllegalStateException("创建不了 " + clazz.getName());
-        }
+        return layout(HUtils.create(ctx(), clazz));
     }
 
     // 创建添加一个布局，并且配置属性
     default <R extends ViewGroup> T layout(Class<R> clazz, Method<RefLayout<R, ?>> method) {
-        Objects.requireNonNull(clazz, "无法利用空气创建控件");
         Objects.requireNonNull(method, "无法执行空气");
-        try {
-            return layout(clazz.getConstructor(Context.class).newInstance(ctx()), method);
-        } catch(Exception e) {
-            throw new IllegalStateException("创建不了 " + clazz.getName());
-        }
+        return layout(HUtils.create(ctx(), clazz), method);
     }
 
-    // 构建添加一个布局
-    default <R extends ViewGroup> T layout(Element<R> element) {
-        Objects.requireNonNull(element, "无法利用空气创建控件");
-        R layout = element.create(ctx());
-        ref().addView(layout);
-        element.configure(layout);
+    // 添加一个组件并配置属性
+    default T add(Component view) {
+        // 先挂载，再执行
+        ref().addView(view.ref());
+        view.get();
         return me();
     }
 

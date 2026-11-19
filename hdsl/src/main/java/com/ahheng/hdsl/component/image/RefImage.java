@@ -1,10 +1,14 @@
-package com.ahheng.hdsl.ref;
+package com.ahheng.hdsl.component.image;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
 
+import com.ahheng.hdsl.CtxProvider;
+import com.ahheng.hdsl.component.Component;
+import com.ahheng.hdsl.md.Method;
 import com.ahheng.hdsl.ref.RefView;
+import com.ahheng.hdsl.util.HUtils;
 
 // 图片引用
 public class RefImage<V extends ImageView, T extends RefImage<V, T>>
@@ -14,8 +18,6 @@ public class RefImage<V extends ImageView, T extends RefImage<V, T>>
         super(view);
     }
 
-    // 图片属性
-
     // 设置图片
     public T src(Drawable drawable) {
         ref().setImageDrawable(drawable);
@@ -24,7 +26,7 @@ public class RefImage<V extends ImageView, T extends RefImage<V, T>>
 
     // 设置图片
     public T src(int id) {
-        ref().setImageResource(id);
+        ref().setImageDrawable(drawable(id));
         return me();
     }
 
@@ -93,6 +95,25 @@ public class RefImage<V extends ImageView, T extends RefImage<V, T>>
     // 设置最大高度。DP
     public T maxHeightDp(float height) {
         return maxHeight(dp2px(height));
+    }
+
+    public interface HImage extends CtxProvider {
+
+        // 直接创建图片并配置
+        default Component<ImageView, RefImage<ImageView, ?>> Image(Method<RefImage<ImageView,?>> md) {
+            return Image(new ImageView(ctx()), md);
+        }
+
+        // 给定类型创建图片并配置
+        default <T extends ImageView> Component<T, RefImage<T, ?>> Image(Class<T> clazz, Method<RefImage<T,?>> md) {
+            return Image(HUtils.create(ctx(), clazz), md);
+        }
+
+        // 给定图片并配置
+        default <T extends ImageView> Component<T, RefImage<T, ?>> Image(T view, Method<RefImage<T, ?>> md) {
+            return new Component<>(new RefImage<>(view), md);
+        }
+
     }
 
 }

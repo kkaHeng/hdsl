@@ -1,8 +1,12 @@
-package com.ahheng.hdsl.ref;
+package com.ahheng.hdsl.component.layout;
 
 import android.widget.GridLayout;
 
+import com.ahheng.hdsl.CtxProvider;
+import com.ahheng.hdsl.component.Component;
+import com.ahheng.hdsl.md.Method;
 import com.ahheng.hdsl.ref.RefLayout;
+import com.ahheng.hdsl.util.HUtils;
 
 // 网格布局引用
 public class RefGrid<V extends GridLayout, T extends RefGrid<V, T>>
@@ -11,8 +15,6 @@ public class RefGrid<V extends GridLayout, T extends RefGrid<V, T>>
     public RefGrid(V view) {
         super(view);
     }
-
-    // 网格属性
 
     // 设置列数
     public T columnCount(int count) {
@@ -43,20 +45,39 @@ public class RefGrid<V extends GridLayout, T extends RefGrid<V, T>>
     }
 
     // 设置对齐模式
-    public T alignmentMode(int alignmentMode) {
+    public T alignment(int alignmentMode) {
         ref().setAlignmentMode(alignmentMode);
         return me();
     }
 
     // 设置使用默认边距
-    public T useDefaultMargins(boolean useDefaultMargins) {
+    public T defaultMargins(boolean useDefaultMargins) {
         ref().setUseDefaultMargins(useDefaultMargins);
         return me();
     }
 
     // 设置使用默认边距
-    public T useDefaultMargins() {
-        return useDefaultMargins(true);
+    public T defaultMargins() {
+        return defaultMargins(true);
+    }
+
+    public interface HGrid extends CtxProvider {
+
+        // 直接创建网格布局并配置
+        default Component<GridLayout, RefGrid<GridLayout, ?>> Grid(Method<RefGrid<GridLayout,?>> md) {
+            return Grid(new GridLayout(ctx()), md);
+        }
+
+        // 给定类型创建网格布局并配置
+        default <T extends GridLayout> Component<T, RefGrid<T, ?>> Grid(Class<T> clazz, Method<RefGrid<T,?>> md) {
+            return Grid(HUtils.create(ctx(), clazz), md);
+        }
+
+        // 给定网格布局并配置
+        default <T extends GridLayout> Component<T, RefGrid<T, ?>> Grid(T view, Method<RefGrid<T, ?>> md) {
+            return new Component<>(new RefGrid<>(view), md);
+        }
+
     }
 
 }

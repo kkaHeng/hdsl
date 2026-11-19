@@ -1,10 +1,14 @@
-package com.ahheng.hdsl.ref;
+package com.ahheng.hdsl.component.progress;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.widget.ProgressBar;
 
+import com.ahheng.hdsl.CtxProvider;
+import com.ahheng.hdsl.component.Component;
+import com.ahheng.hdsl.md.Method;
 import com.ahheng.hdsl.ref.RefView;
+import com.ahheng.hdsl.util.HUtils;
 
 // 进度条引用
 public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
@@ -13,8 +17,6 @@ public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
     public RefProgress(V view) {
         super(view);
     }
-
-    // 进度属性
 
     // 设置最大值
     public T max(int max) {
@@ -29,7 +31,7 @@ public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
     }
 
     // 设置第二进度
-    public T secondaryProgress(int secondaryProgress) {
+    public T secondary(int secondaryProgress) {
         ref().setSecondaryProgress(secondaryProgress);
         return me();
     }
@@ -46,25 +48,25 @@ public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
     }
 
     // 设置不确定进度图
-    public T indeterminateDrawable(Drawable drawable) {
+    public T indeterminateIcon(Drawable drawable) {
         ref().setIndeterminateDrawable(drawable);
         return me();
     }
 
     // 设置不确定进度图
-    public T indeterminateDrawable(int id) {
-        return indeterminateDrawable(drawable(id));
+    public T indeterminateIcon(int id) {
+        return indeterminateIcon(drawable(id));
     }
 
     // 设置进度图
-    public T progressDrawable(Drawable drawable) {
+    public T progressIcon(Drawable drawable) {
         ref().setProgressDrawable(drawable);
         return me();
     }
 
     // 设置进度图
-    public T progressDrawable(int id) {
-        return progressDrawable(drawable(id));
+    public T progressIcon(int id) {
+        return progressIcon(drawable(id));
     }
 
     // 设置进度着色
@@ -79,14 +81,14 @@ public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
     }
 
     // 设置进度背景着色
-    public T progressBackgroundTint(ColorStateList list) {
+    public T progressBgTint(ColorStateList list) {
         ref().setProgressBackgroundTintList(list);
         return me();
     }
 
     // 设置进度背景着色
-    public T progressBackgroundTint(int color) {
-        return progressBackgroundTint(ColorStateList.valueOf(color));
+    public T progressBgTint(int color) {
+        return progressBgTint(ColorStateList.valueOf(color));
     }
 
     // 设置不确定进度着色
@@ -98,6 +100,25 @@ public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
     // 设置不确定进度着色
     public T indeterminateTint(int color) {
         return indeterminateTint(ColorStateList.valueOf(color));
+    }
+
+    public interface HProgress extends CtxProvider {
+
+        // 直接创建进度条并配置
+        default Component<ProgressBar, RefProgress<ProgressBar, ?>> Progress(Method<RefProgress<ProgressBar,?>> md) {
+            return Progress(new ProgressBar(ctx()), md);
+        }
+
+        // 给定类型创建进度条并配置
+        default <T extends ProgressBar> Component<T, RefProgress<T, ?>> Progress(Class<T> clazz, Method<RefProgress<T,?>> md) {
+            return Progress(HUtils.create(ctx(), clazz), md);
+        }
+
+        // 给定进度条并配置
+        default <T extends ProgressBar> Component<T, RefProgress<T, ?>> Progress(T view, Method<RefProgress<T, ?>> md) {
+            return new Component<>(new RefProgress<>(view), md);
+        }
+
     }
 
 }

@@ -1,12 +1,21 @@
 package com.ahheng.hdsl.app;
 
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -15,553 +24,1081 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.ahheng.hdsl.HDSL;
+import com.ahheng.hdsl.component.Component;
+import com.ahheng.hdsl.component.layout.RefLinear;
+import com.ahheng.hdsl.component.text.InputListener;
+import com.ahheng.hdsl.component.text.RefText;
 import com.ahheng.hdsl.md.Method;
-import com.ahheng.hdsl.ref.RefLayout;
-import com.ahheng.hdsl.ref.RefLinear;
-import com.ahheng.hdsl.ref.RefText;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
 
 // HDSL Demo
-// 像渲染 Markdown 一样构建整个页面：ScrollView 当根，标题/段落/代码块/引用块/标签应有尽有。
-// 每一章都在演示一种构建 UI 的方式，整页覆盖框架全部能力。
+// 根是 Scroll，页面是一棵 add 出来的树，每一节展示一类组件或一种用法。
 public class MainActivity extends AppCompatActivity implements HDSL {
+
+    // 配色
+    private static final int BG = 0xFFF4F5F7;
+    private static final int CARD = 0xFFFFFFFF;
+    private static final int INK = 0xFF1F2329;
+    private static final int SUB = 0xFF646A73;
+    private static final int PRIMARY = 0xFF3370FF;
+    private static final int ACCENT = 0xFF14C9C9;
+    private static final int WARN = 0xFFFFB020;
+    private static final int LINE = 0xFFE5E6EB;
 
     @Override
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        setContentView(build(scroll(root -> {
-            // 根布局：ScrollView
-            root.size(-1, -1).fillViewport();
 
-            root.layout(linear(box -> {
-                box.size(-1, -2).paddingDp(24, 48, 24, 24).vertical();
+        setContentView(Scroll(root -> {
+            root.size(-1, -1);
+            root.fill();
+            root.smoothScroll(true);
+            root.backgroundColor(BG);
 
-                // ============ 标题区 ============
-                h1(box, "HDSL");
-                para(box, "用 Java 代码构建 Android UI 的 DSL 框架。零 XML、链式 API、类型安全，布局结构直接从代码里长出来。");
-                badge(box, "使用前提：Java 8");
-                quote(box, "核心分工：build 管结构 · Element 管构件 · Ref 管属性\n让 Activity implements HDSL，三项能力一次到手");
+            root.add(Linear(page -> {
+                page.vertical();
+                page.paddingDp(16);
+                page.paddingTopDp(32);
 
-                // ============ 一、构建 UI 的方式 ============
-                h2(box, "一、构建 UI 的方式");
-                para(box, "控件从哪来？三种来源，任选一种，都能直接起一棵树。");
-
-                h3(box, "1. 来源方法：创建带上配置，一次给全");
-                para(box, "方法名就是控件名。第一个参数永远是配置器，里面拿到的就是该控件的引用，属性直接往上写。");
-                code(box, "setContentView(build(scroll(root -> {\n" +
-                        "    root.size(-1, -1).fillViewport();\n" +
-                        "\n" +
-                        "    root.layout(linear(box -> {\n" +
-                        "        box.paddingDp(16).vertical();\n" +
-                        "        box.view(text(tv -> {\n" +
-                        "            tv.text(\"你好，世界\").textSizeDp(16);\n" +
-                        "        }));\n" +
-                        "    }));\n" +
-                        "})));");
-
-                h3(box, "2. 实例版：自己 new");
-                para(box, "适合复用已有实例、或构造需要传参的控件（MaterialButton、MaterialCardView 等）。实例 / 类来源的配置器只有通用能力：build 与 view 给到 View 层，layout 给到 ViewGroup 层。");
-                code(box, "// 实例 + 配置\n" +
-                        "setContentView(build(new LinearLayout(this), root -> {\n" +
-                        "    root.paddingDp(16);            // 通用属性随便配\n" +
-                        "}));\n" +
-                        "\n" +
-                        "// 专属属性：让来源方法吃下实例\n" +
-                        "setContentView(build(linear(new LinearLayout(this), root -> {\n" +
-                        "    root.view(new TextView(this));\n" +
-                        "})));");
-
-                h3(box, "3. Class 版：反射创建");
-                para(box, "只传 Class，框架反射创建实例。上下文自动感知，Activity 本身就是 Context。需要专属属性时，改用 linear(LinearLayout.class, ...) 这类来源方法。");
-                code(box, "// 类 + 配置\n" +
-                        "setContentView(build(LinearLayout.class, root -> {\n" +
-                        "    root.paddingDp(16);\n" +
-                        "}));\n" +
-                        "\n" +
-                        "// 专属属性：来源方法吃下 Class\n" +
-                        "setContentView(build(linear(LinearLayout.class, root -> {\n" +
-                        "    root.view(TextView.class);\n" +
-                        "})));");
-
-                h3(box, "4. 混用 + ref() 逃逸");
-                para(box, "三种来源任意混搭。任何时刻用 ref() 拿到原始 View，原生 API 随便调。下面这张卡片就是实例版 + ref() 的实拍：");
-                code(box, "root.layout(frame(new MaterialCardView(this), card -> {\n" +
-                        "    card.ref().setRadius(card.dp2px(16f)); // 原生方法\n" +
-                        "    card.elevationDp(1);\n" +
-                        "}));");
-                demoCard(box);
-
-                // ============ 二、添加子控件 ============
-                h2(box, "二、添加子控件");
-                para(box, "5 种 addView 重载，构件（Element）占第一个参数位，其余参数与原生一致：");
-                code(box, "root.view(text(tv -> {...}));                     // 构件\n" +
-                        "root.view(new TextView(this));                    // 实例：裸\n" +
-                        "root.view(new TextView(this), tv -> {...});       // 实例 + 配置\n" +
-                        "root.view(TextView.class);                        // 类：裸\n" +
-                        "root.view(TextView.class, tv -> {...});           // 类 + 配置\n" +
-                        "\n" +
-                        "root.view(text(tv -> {...}), 0);                  // 索引版\n" +
-                        "root.view(text(tv -> {...}), params);             // 参数版\n" +
-                        "root.view(text(tv -> {...}), 0, params);          // 索引 + 参数版\n" +
-                        "root.view(text(tv -> {...}), -2, 32);             // 尺寸版");
-                para(box, "下面每一行，都用不同的 addView 重载真实添加：");
-                demoAddViews(box);
-
-                // ============ 三、配置属性 ============
-                h2(box, "三、配置属性");
-                para(box, "属性方法全部挂在引用对象上，链式调用、返回自身。从输入到布局，挨个演示：");
-                demoInput(box);
-                demoSelect(box);
-                demoProgress(box);
-                demoImage(box);
-                demoLayouts(box);
-
-                // ============ 四、布局参数 ============
-                h2(box, "四、布局参数：weight");
-                para(box, "weight 是布局参数的属性，不是控件自己的属性。所以它挂在容器上，调用时点名子控件——两种写法都能用。");
-                code(box, "// 引用版：块里拿到的就是那个子控件\n" +
-                        "row.view(text(tv -> {\n" +
-                        "    tv.size(0, -2).text(\"左\");\n" +
-                        "    row.weight(tv, 1f);\n" +
-                        "}));\n" +
-                        "\n" +
-                        "// 控件版：手里有实例\n" +
-                        "row.view(right, 0, -2);\n" +
-                        "row.weight(right, 2f);\n" +
-                        "\n" +
-                        "// 权重总和：节点自己的属性\n" +
-                        "row.weightSum(4f);");
-                para(box, "宽度必须是 0，weight 分的是剩余空间；weightSum 大于权重之和时，多出来的部分留空。");
-                demoWeight(box);
-
-                // ============ 页脚 ============
-                box.view(view(line -> line.size(-1, 1).marginTopDp(32).backgroundColor(getColor(R.color.md_outline_variant))));
-                para(box, "本项目采用 MIT License 开源协议");
-                para(box, "作者：阿恒 · kkaheng163@163.com");
-            }));
-        })));
-    }
-
-    // ============ 方式四演示：实例版 + ref() 逃逸 ============
-    private void demoCard(RefLinear<LinearLayout, ?> box) {
-        box.layout(frame(new MaterialCardView(this), card -> {
-            card.ref().setRadius(card.dp2px(16f)); // ref() 逃逸，原生方法
-            card.ref().setCardBackgroundColor(getColor(R.color.md_primary_container));
-            card.size(-1, -2).marginTopDp(12).elevationDp(1);
-
-            card.layout(linear(area -> {
-                area.size(-1, -2).paddingDp(16).vertical();
-                area.view(text(t -> {
-                    t.size(-1, -2).text("实际演示：实例版 + ref() 逃逸")
-                            .textSizeDp(14).typeface(Typeface.BOLD)
-                            .textColor(getColor(R.color.md_on_primary_container));
+                // ============ 标题 ============
+                page.add(Text(title -> {
+                    title.text("HDSL");
+                    title.textSizeDp(34);
+                    title.textColor(PRIMARY);
+                    title.typeface(Typeface.DEFAULT_BOLD);
                 }));
-                area.view(text(new MaterialButton(this), btn -> {
-                    btn.size(-1, -2).marginTopDp(10).onClick(v -> toast("原生 API 随便调"));
-                    btn.text("点我 · ref() 逃逸").textSizeDp(14);
+                page.add(Text(sub -> {
+                    sub.text("用 Java 写 Android 界面");
+                    sub.textSizeDp(15);
+                    sub.textColor(SUB);
+                    sub.marginTopDp(2);
                 }));
-            }));
-        }));
-    }
 
-    // ============ 添加子控件演示：每行一种 addView 重载 ============
-    private void demoAddViews(RefLinear<LinearLayout, ?> box) {
-        box.layout(linear(area -> {
-            area.size(-1, -2).marginTopDp(12).paddingDp(14).vertical();
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(getColor(R.color.md_surface_container_low));
-            bg.setCornerRadius(area.dp2px(12f));
-            area.ref().setBackground(bg); // ref() 逃逸
+                // 标签行
+                page.add(Linear(badges -> {
+                    badges.horizontal();
+                    badges.marginTopDp(12);
+                    badges.add(Text(pill -> {
+                        pill.text("零 XML");
+                        pill.textSizeDp(12);
+                        pill.textColor(PRIMARY);
+                        pill.paddingHorizontalDp(10);
+                        pill.paddingVerticalDp(4);
+                        pill.background(round(0xFFE8F0FF, 20));
+                        pill.marginRightDp(8);
+                    }));
+                    badges.add(Text(pill -> {
+                        pill.text("链式 API");
+                        pill.textSizeDp(12);
+                        pill.textColor(ACCENT);
+                        pill.paddingHorizontalDp(10);
+                        pill.paddingVerticalDp(4);
+                        pill.background(round(0xFFE4FAFA, 20));
+                    }));
+                }));
 
-            addViewRow(area, 0, "addView(Element)");
-            addViewRow(area, 1, "addView(View)");
-            addViewRow(area, 2, "addView(Class)");
-            addViewRow(area, 3, "addView(Element, 0)");
-            addViewRow(area, 4, "addView(Element, params)");
-            addViewRow(area, 5, "addView(Element, 0, params)");
-            addViewRow(area, 6, "addView(Element, w, h)");
-        }));
-    }
+                // ============ 一、三种来源 ============
+                page.add(card("一、三种来源", body -> {
+                    body.add(note("Component 把「控件」和「配置」一起递给容器。"));
 
-    // 一行：用对应的 addView 重载添加
-    private void addViewRow(RefLinear<LinearLayout, ?> box, int kind, String sig) {
-        box.layout(linear(row -> {
-            row.size(-1, -2).marginTopDp(8).horizontal();
+                    body.add(row(r -> {
+                        r.add(label("无参"));
+                        r.add(Text(tv -> {
+                            tv.text("框架 new");
+                            tv.textSizeDp(14);
+                            tv.textColor(INK);
+                        }));
+                    }));
 
-            switch (kind) {
-                case 0: // 构件添加：addView(Element)
-                    row.view(text(tv -> mono(tv, sig)));
-                    break;
-                case 1: { // 实例 + 配置：addView(View, Method)
-                    TextView tv = new TextView(this);
-                    tv.setText(sig); // 具体属性走原生 API
-                    tv.setTextSize(11);
-                    tv.setTextColor(getColor(R.color.md_outline));
-                    tv.setTypeface(Typeface.MONOSPACE);
-                    tv.setGravity(Gravity.CENTER_VERTICAL);
-                    row.view(tv, t -> t.marginLeftDp(2)); // 通用属性走配置器
-                    break;
-                }
-                case 2: // 类 + 配置：addView(Class, Method)
-                    row.view(TextView.class, t -> {
-                        TextView tv = t.ref(); // 具体属性靠 ref() 逃逸
-                        tv.setText(sig);
-                        tv.setTextSize(11);
-                        tv.setTextColor(getColor(R.color.md_outline));
-                        tv.setTypeface(Typeface.MONOSPACE);
-                        tv.setGravity(Gravity.CENTER_VERTICAL);
-                        t.marginLeftDp(2); // 通用属性走配置器
+                    body.add(row(r -> {
+                        r.add(label("Class"));
+                        r.add(Button(Button.class, b -> {
+                            b.text("反射创建");
+                            b.allCaps(false);
+                            b.textSizeDp(14);
+                        }));
+                    }));
+
+                    body.add(row(r -> {
+                        r.add(label("实例"));
+                        r.add(Text(new TextView(this), tv -> {
+                            tv.text("只做配置");
+                            tv.textSizeDp(14);
+                            tv.textColor(INK);
+                        }));
+                    }));
+                }));
+
+                // ============ 二、五种添加方式 ============
+                page.add(card("二、五种添加方式", body -> {
+                    body.add(note("每种原生 addView 对应一个 add 重载。"));
+
+                    // add(Component)
+                    body.add(row(r -> {
+                        r.add(label("add(c)"));
+                        r.add(tile("追加", PRIMARY));
+                    }));
+
+                    // add(Component, index)
+                    body.add(row(r -> {
+                        r.add(label("add(c, index)"));
+                        r.add(tile("后加", SUB));
+                        r.add(tile("插到 0", WARN), 0);
+                    }));
+
+                    // add(Component, width, height)
+                    body.add(row(r -> {
+                        r.add(label("add(c, w, h)"));
+                        r.add(tile("120x48", ACCENT), 240, 96);
+                    }));
+
+                    // add(Component, params)
+                    body.add(row(r -> {
+                        r.add(label("add(c, params)"));
+                        r.add(tile("weight 1", PRIMARY), new LinearLayout.LayoutParams(0, -2, 1f));
+                        r.add(tile("weight 2", ACCENT), new LinearLayout.LayoutParams(0, -2, 2f));
+                    }));
+
+                    // add(Component, index, params)
+                    body.add(row(r -> {
+                        r.add(label("add(c, i, params)"));
+                        r.add(tile("替换位", SUB));
+                        r.add(tile("插到 0", WARN), 0, new LinearLayout.LayoutParams(-2, -2));
+                    }));
+                }));
+
+                // ============ 三、后门 ============
+                page.add(card("三、不吃 Component 的后门", body -> {
+                    body.add(note("手里已经有原生控件时，直接 view / layout。"));
+
+                    // view(View)
+                    body.view(new TextView(this));
+
+                    // view(View, Method)
+                    TextView raw = new TextView(this);
+                    raw.setText("view(View, Method)");
+                    raw.setTextSize(14);
+                    raw.setTextColor(SUB);
+                    body.view(raw, tv -> {
+                        tv.marginTopDp(4);
                     });
-                    break;
-                case 3: // 索引版：插到最前面
-                    row.view(text(tv -> mono(tv, sig)), 0);
-                    break;
-                case 4: // 参数版（weight 有专法，见第四节）
-                    row.view(text(tv -> mono(tv, sig)), new LinearLayout.LayoutParams(-2, -2));
-                    break;
-                case 5: // 索引 + 参数版
-                    row.view(text(tv -> mono(tv, sig)), 0, new LinearLayout.LayoutParams(-2, -2));
-                    break;
-                case 6: // 尺寸版
-                    row.view(text(tv -> mono(tv, sig)), -2, row.dp2px(30f));
-                    break;
-            }
 
-            // 右侧标记这一行用的是哪种来源
-            tag(row, kind == 1 ? "实例" : kind == 2 ? "Class" : "Element",
-                    R.color.md_secondary_container, R.color.md_on_secondary_container);
-        }));
-    }
+                    // view(Class)
+                    body.view(TextView.class);
 
-    // 等宽小字签名
-    private void mono(RefText<TextView, ?> tv, String sig) {
-        tv.size(-2, -2).text(sig).textSizeDp(11)
-                .textColor(getColor(R.color.md_outline))
-                .typeface(Typeface.MONOSPACE)
-                .gravity(Gravity.CENTER_VERTICAL);
-    }
+                    // view(Class, Method)
+                    body.view(TextView.class, tv -> {
+                        tv.ref().setText("view(Class, Method)");
+                        tv.ref().setTextSize(14);
+                        tv.ref().setTextColor(SUB);
+                    });
 
-    // ============ 输入控件演示 ============
-    private void demoInput(RefLinear<LinearLayout, ?> box) {
-        card(box, area -> {
-            h3(area, "输入控件");
-            area.view(edit(e -> {
-                e.size(-1, -2).marginTopDp(10).paddingDp(14, 10, 14, 10)
-                        .hint("请输入昵称（最多 10 字）").textSizeDp(14)
-                        .maxLength(10).inputType(InputType.TYPE_CLASS_TEXT)
-                        .imeOptions(EditorInfo.IME_ACTION_DONE);
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(getColor(R.color.md_surface));
-                bg.setCornerRadius(e.dp2px(12f));
-                bg.setStroke(e.dp2px(1f), getColor(R.color.md_outline_variant));
-                e.ref().setBackground(bg); // ref() 逃逸
-            }));
-            area.view(button(btn -> {
-                btn.size(-2, -2).marginTopDp(10).touchBackground()
-                        .onClick(v -> toast("提交了"));
-                btn.text("提交").textSizeDp(14);
-            }));
-        });
-    }
+                    // layout(ViewGroup)
+                    LinearLayout rawRow = new LinearLayout(this);
+                    rawRow.setOrientation(LinearLayout.HORIZONTAL);
+                    rawRow.addView(new TextView(this));
+                    body.layout(rawRow);
 
-    // ============ 选择控件演示 ============
-    private void demoSelect(RefLinear<LinearLayout, ?> box) {
-        card(box, area -> {
-            h3(area, "选择控件");
+                    // layout(ViewGroup, Method)
+                    LinearLayout rawRow2 = new LinearLayout(this);
+                    rawRow2.addView(new TextView(this));
+                    body.layout(rawRow2, l -> {
+                        l.sizeDp(-1, 4);
+                        l.backgroundColor(LINE);
+                        l.marginTopDp(4);
+                    });
 
-            area.view(check(cb -> {
-                cb.checked(true).buttonTint(getColor(R.color.md_primary));
-                cb.text("记住我").textSizeDp(14);
-                cb.onCheckedChange((b, checked) -> toast(checked ? "记住了" : "取消了"));
-            }));
+                    // layout(Class)
+                    body.layout(FrameLayout.class);
 
-            area.layout(radio_group(rg -> {
-                rg.view(radio(r1 -> {
-                    r1.checked(true).buttonTint(getColor(R.color.md_primary));
-                    r1.text("选项 A").textSizeDp(14);
+                    // layout(Class, Method)
+                    body.layout(FrameLayout.class, f -> {
+                        f.sizeDp(-1, 8);
+                        f.marginTopDp(4);
+                        f.backgroundColor(LINE);
+                    });
                 }));
-                rg.view(radio(r2 -> {
-                    r2.buttonTint(getColor(R.color.md_primary));
-                    r2.text("选项 B").textSizeDp(14);
+
+                // ============ 四、通用属性 ============
+                page.add(card("四、通用属性", body -> {
+                    body.add(note("尺寸、边距、内边距、背景、前景、可见性、交互、变换、阴影、透明度、标识。"));
+
+                    // 尺寸与边距
+                    body.add(row(r -> {
+                        r.add(label("尺寸"));
+                        r.add(Text(tv -> {
+                            tv.text("size");
+                            tv.sizeDp(64, 32);
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.backgroundColor(0xFFE8F0FF);
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("w/h");
+                            tv.widthDp(56);
+                            tv.heightDp(32);
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.backgroundColor(0xFFE4FAFA);
+                            tv.marginLeftDp(8);
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("min");
+                            tv.minWidthDp(64);
+                            tv.minHeight(64);
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.backgroundColor(0xFFFFF3E0);
+                            tv.marginLeftDp(8);
+                        }));
+                    }));
+
+                    // 内外边距
+                    body.add(row(r -> {
+                        r.add(label("边距"));
+                        r.add(Text(tv -> {
+                            tv.text("margin");
+                            tv.textSizeDp(12);
+                            tv.backgroundColor(0xFFE8F0FF);
+                            tv.marginHorizontalDp(8);
+                            tv.marginVerticalDp(4);
+                            tv.paddingHorizontalDp(10);
+                            tv.paddingVerticalDp(6);
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("padding");
+                            tv.textSizeDp(12);
+                            tv.backgroundColor(0xFFE4FAFA);
+                            tv.paddingLeftDp(12);
+                            tv.paddingTopDp(6);
+                            tv.paddingRightDp(12);
+                            tv.paddingBottomDp(6);
+                            tv.marginStartDp(8);
+                            tv.marginEndDp(8);
+                        }));
+                    }));
+
+                    // 背景与前景
+                    body.add(row(r -> {
+                        r.add(label("背景"));
+                        r.add(Text(tv -> {
+                            tv.text("圆角");
+                            tv.textSizeDp(12);
+                            tv.textColor(0xFFFFFFFF);
+                            tv.gravity(Gravity.CENTER);
+                            tv.paddingDp(10);
+                            tv.background(round(PRIMARY, 8));
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("纯色");
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFE8F0FF);
+                            tv.marginLeftDp(8);
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("水波纹");
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.paddingDp(10);
+                            tv.touchBackground();
+                            tv.marginLeftDp(8);
+                        }));
+                    }));
+
+                    body.add(row(r -> {
+                        r.add(label("前景"));
+                        r.add(Text(tv -> {
+                            tv.text("foreground");
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFFFFFFF);
+                            tv.foreground(round(0x2214C9C9, 8));
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("去/回");
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFFFFFFF);
+                            tv.touchCircleForeground();
+                            tv.marginLeftDp(8);
+                        }));
+                    }));
+
+                    // 可见性与交互
+                    body.add(row(r -> {
+                        r.add(label("可见"));
+                        r.add(Text(tv -> {
+                            tv.text("visible");
+                            tv.textSizeDp(12);
+                            tv.textColor(0xFFFFFFFF);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(ACCENT);
+                            tv.visible();
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("gone");
+                            tv.textSizeDp(12);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFE8F0FF);
+                            tv.gone();
+                        }));
+                    }));
+
+                    body.add(row(r -> {
+                        r.add(label("交互"));
+                        r.add(Text(tv -> {
+                            tv.text("点我");
+                            tv.textSizeDp(12);
+                            tv.textColor(0xFFFFFFFF);
+                            tv.paddingDp(10);
+                            tv.background(round(PRIMARY, 8));
+                            tv.enabled(true);
+                            tv.onClick(v -> Toast.makeText(this, "onClick", Toast.LENGTH_SHORT).show());
+                            tv.onLongClick(v -> {
+                                Toast.makeText(this, "onLongClick", Toast.LENGTH_SHORT).show();
+                                return true;
+                            });
+                            tv.onTouch((v, e) -> false);
+                            tv.onFocusChange((v, has) -> {});
+                        }));
+                    }));
+
+                    // 变换、阴影、透明度
+                    body.add(row(r -> {
+                        r.add(label("变换"));
+                        r.add(Text(tv -> {
+                            tv.text("平移");
+                            tv.textSizeDp(12);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFE8F0FF);
+                            tv.dx(4f);
+                            tv.dy(2f);
+                            tv.elevationDp(2);
+                        }));
+                        r.add(Text(tv -> {
+                            tv.text("透明");
+                            tv.textSizeDp(12);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFE4FAFA);
+                            tv.alpha(0.5f);
+                            tv.elevation(4f);
+                            tv.marginLeftDp(8);
+                        }));
+                    }));
+
+                    // 标识
+                    body.add(row(r -> {
+                        r.add(label("标识"));
+                        r.add(Text(tv -> {
+                            tv.text("tag + id");
+                            tv.textSizeDp(12);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFFFF3E0);
+                            tv.nextId();
+                            tv.tag("hdsl-demo");
+                        }));
+                    }));
                 }));
-            }));
 
-            area.view(switch_button(sw -> {
-                sw.thumbTint(getColor(R.color.md_primary))
-                        .trackTint(getColor(R.color.md_primary_container)).showText();
-                sw.text("深色模式").textSizeDp(14);
-            }));
-        });
-    }
+                // ============ 五、文本 ============
+                page.add(card("五、文本属性", body -> {
+                    body.add(note("字号三套单位、颜色、字形、行数、宽度上限。"));
 
-    // ============ 进度控件演示 ============
-    private void demoProgress(RefLinear<LinearLayout, ?> box) {
-        card(box, area -> {
-            h3(area, "进度控件");
+                    body.add(Text(tv -> {
+                        tv.text("标题用 typeface + textSizeDp");
+                        tv.textSizeDp(18);
+                        tv.typeface(Typeface.DEFAULT_BOLD);
+                        tv.textColor(INK);
+                    }));
 
-            area.view(progress(pb -> {
-                pb.size(-1, pb.dp2px(6f)).marginTopDp(10).max(100).progress(60)
-                        .progressTint(getColor(R.color.md_primary))
-                        .progressBackgroundTint(getColor(R.color.md_primary_container));
-            }));
+                    body.add(Text(tv -> {
+                        tv.text("正文用 textSize（SP），颜色用 ColorStateList 也能设。");
+                        tv.textSize(14);
+                        tv.textColor(ColorStateList.valueOf(SUB));
+                        tv.marginTopDp(4);
+                    }));
 
-            // 数值文本 + SeekBar：拖动时用 ref() 逃逸实时改文本
-            final TextView[] value = new TextView[1];
-            area.layout(linear(row -> {
-                row.size(-1, -2).marginTopDp(12).horizontal();
-                row.view(text(tv -> {
-                    tv.size(-2, -2).text("音量").textSizeDp(14)
-                            .textColor(getColor(R.color.md_on_surface_variant))
-                            .gravity(Gravity.CENTER_VERTICAL);
+                    body.add(Text(tv -> {
+                        tv.text("单行 + 省略：这段文字足够长，长到一行放不下，就会被省略号截断。");
+                        tv.textSizePx(textSizePx());
+                        tv.singleLine();
+                        tv.ellipsize(TextUtils.TruncateAt.END);
+                        tv.marginTopDp(4);
+                    }));
+
+                    body.add(Text(tv -> {
+                        tv.text("两行上限：这段文字同样足够长，但是两行之后才会被截断，所以看起来会占满两行。");
+                        tv.textSizeDp(14);
+                        tv.maxLines(2);
+                        tv.ellipsize(TextUtils.TruncateAt.END);
+                        tv.textColor(SUB);
+                        tv.marginTopDp(4);
+                    }));
+
+                    body.add(Text(tv -> {
+                        tv.text("居中对齐 + 提示色 + 可选中");
+                        tv.textSizeDp(14);
+                        tv.gravity(Gravity.CENTER);
+                        tv.textColor(INK);
+                        tv.selectable();
+                        tv.marginTopDp(4);
+                    }));
+
+                    body.add(Text(tv -> {
+                        tv.text("最小行数 2，最大宽度 120dp，字符宽度 12em");
+                        tv.textSizeDp(13);
+                        tv.lines(2);
+                        tv.maxWidthDp(120);
+                        tv.ems(12);
+                        tv.minLines(2);
+                        tv.textColor(SUB);
+                        tv.marginTopDp(4);
+                    }));
                 }));
-                row.view(text(tv -> {
-                    tv.size(0, -2).text("50").textSizeDp(14)
-                            .textColor(getColor(R.color.md_primary))
-                            .gravity(Gravity.END | Gravity.CENTER_VERTICAL);
-                    value[0] = tv.ref(); // ref() 逃逸，存原生引用
-                    row.weight(tv, 1f); // 引用版：撑满剩余宽度
+
+                // ============ 六、按钮 ============
+                page.add(card("六、按钮", body -> {
+                    body.add(row(r -> {
+                        r.add(Button(b -> {
+                            b.text("大写");
+                            b.allCaps(true);
+                            b.textSizeDp(14);
+                            b.textColor(0xFFFFFFFF);
+                            b.paddingHorizontalDp(16);
+                            b.paddingVerticalDp(8);
+                            b.background(round(PRIMARY, 8));
+                        }));
+                        r.add(Button(b -> {
+                            b.text("小写");
+                            b.allCaps(false);
+                            b.textSizeDp(14);
+                            b.textColor(PRIMARY);
+                            b.paddingHorizontalDp(16);
+                            b.paddingVerticalDp(8);
+                            b.background(round(0xFFE8F0FF, 8));
+                            b.marginLeftDp(8);
+                        }));
+                    }));
                 }));
-            }));
-            area.view(seek(sb -> {
-                sb.size(-1, -2).marginTopDp(4).max(100).progress(50)
-                        .thumbTint(getColor(R.color.md_primary))
-                        .onSeekBarChange(new SeekBar.OnSeekBarChangeListener() {
+
+                // ============ 七、输入框 ============
+                page.add(card("七、输入框", body -> {
+                    body.add(row(r -> {
+                        r.add(label("输入"));
+                        r.add(Text(hintView -> {
+                            hintView.text("未输入时这里是提示");
+                            hintView.textSizeDp(13);
+                            hintView.textColor(SUB);
+                            hintView.marginLeftDp(8);
+                        }));
+                    }));
+
+                    Component<TextView, RefText<TextView, ?>> echo = Text(tv -> {
+                        tv.text("实时回显：");
+                        tv.textSizeDp(13);
+                        tv.textColor(SUB);
+                        tv.marginTopDp(6);
+                    });
+
+                    body.add(Edit(e -> {
+                        e.hint("输入点什么");
+                        e.inputType(InputType.TYPE_CLASS_TEXT);
+                        e.imeOptions(EditorInfo.IME_ACTION_DONE);
+                        e.maxLength(20);
+                        e.selectAll(true);
+                        e.digits("0123456789abcdefghijklmnopqrstuvwxyz");
+                        e.textSizeDp(14);
+                        e.paddingDp(10);
+                        e.background(round(0xFFF7F8FA, 8));
+                        e.marginTopDp(6);
+                        e.onTextChange(new InputListener() {
                             @Override
-                            public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                                if (value[0] != null) value[0].setText(String.valueOf(p)); // 原生 API
-                            }
-
-                            @Override
-                            public void onStartTrackingTouch(SeekBar s) {
-                            }
-
-                            @Override
-                            public void onStopTrackingTouch(SeekBar s) {
+                            public void afterTextChanged(Editable s) {
+                                echo.ref().setText("实时回显：" + s);
                             }
                         });
-            }));
+                    }));
 
-            area.view(rating(rb -> {
-                rb.numStars(5).rating(3.5f).stepSize(0.5f)
-                        .onRatingChange((bar, r, fromUser) -> toast("评分：" + r));
-            }));
-        });
-    }
+                    body.add(echo);
+                }));
 
-    // ============ 图片控件演示 ============
-    private void demoImage(RefLinear<LinearLayout, ?> box) {
-        card(box, area -> {
-            h3(area, "图片控件");
-            area.view(image(iv -> {
-                iv.size(-1, iv.dp2px(140f)).marginTopDp(10)
-                        .src(android.R.drawable.ic_menu_gallery)
-                        .scaleType(android.widget.ImageView.ScaleType.CENTER_CROP)
-                        .tint(getColor(R.color.md_primary)).imageAlpha(200);
-            }));
-            area.view(text(t -> {
-                t.size(-1, -2).marginTopDp(6).text("src 支持 drawable / mipmap / attr 资源")
-                        .textSizeDp(12).textColor(getColor(R.color.md_outline));
-            }));
-        });
-    }
+                // ============ 八、选择 ============
+                page.add(card("八、选择与开关", body -> {
+                    body.add(row(r -> {
+                        r.add(Check(c -> {
+                            c.text("勾选框");
+                            c.checked(true);
+                            c.textSizeDp(14);
+                            c.buttonTint(PRIMARY);
+                            c.onCheckedChange((b, checked) -> Toast.makeText(
+                                    this,
+                                    checked ? "已勾选" : "已取消",
+                                    Toast.LENGTH_SHORT).show());
+                        }));
+                        r.add(Check(c -> {
+                            c.text("可切换");
+                            c.textSizeDp(14);
+                            c.marginLeftDp(12);
+                            c.toggle();
+                        }));
+                    }));
 
-    // ============ 布局控件演示 ============
-    private void demoLayouts(RefLinear<LinearLayout, ?> box) {
-        card(box, area -> {
-            h3(area, "布局控件");
+                    body.add(row(r -> {
+                        r.add(Radio(rb -> {
+                            rb.text("选项一");
+                            rb.checked(true);
+                            rb.textSizeDp(14);
+                        }));
+                        r.add(Radio(rb -> {
+                            rb.text("选项二");
+                            rb.textSizeDp(14);
+                            rb.marginLeftDp(12);
+                        }));
+                    }));
 
-            // GridLayout：2 列网格
-            area.layout(grid(g -> {
-                g.size(-1, -2).marginTopDp(10).columnCount(2).useDefaultMargins();
-                cell(g, "1", R.color.md_primary_container, R.color.md_on_primary_container);
-                cell(g, "2", R.color.md_secondary_container, R.color.md_on_secondary_container);
-                cell(g, "3", R.color.md_tertiary_container, R.color.md_on_tertiary_container);
-                cell(g, "4", R.color.md_primary_fixed_dim, R.color.md_on_primary_fixed);
-            }));
+                    body.add(Switch(sw -> {
+                        sw.text("夜间模式");
+                        sw.textSizeDp(14);
+                        sw.showText(true);
+                        sw.checked(false);
+                        sw.thumbTint(PRIMARY);
+                        sw.trackTint(ColorStateList.valueOf(0xFFDDE3EA));
+                        sw.switchMinWidthDp(48);
+                        sw.switchPaddingDp(4);
+                        sw.switchMinWidth(144);
+                        sw.switchPadding(8);
+                        sw.marginTopDp(4);
+                    }));
+                }));
 
-            // FrameLayout：居中
-            area.layout(frame(f -> {
-                f.size(-1, f.dp2px(72f)).marginTopDp(10)
-                        .backgroundColor(getColor(R.color.md_surface_container_high))
-                        .foregroundGravity(Gravity.CENTER);
-                f.view(text(tv -> {
-                    tv.text("FrameLayout 居中").textSizeDp(13)
-                            .textColor(getColor(R.color.md_on_surface));
-                }), new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-            }));
+                // ============ 九、布局：线性 ============
+                page.add(card("九、线性布局", body -> {
+                    body.add(note("orientation、gravity、weightSum、weight 全在这里。"));
 
-            // RelativeLayout：容器 gravity 控制子控件
-            area.layout(relative(rel -> {
-                rel.size(-1, rel.dp2px(64f)).marginTopDp(10)
-                        .gravity(Gravity.CENTER)
-                        .backgroundColor(getColor(R.color.md_secondary_container));
-                rel.view(text(tv -> {
-                    tv.text("RelativeLayout 居中").textSizeDp(13)
-                            .textColor(getColor(R.color.md_on_secondary_container));
+                    body.add(Linear(r -> {
+                        r.horizontal();
+                        r.gravity(Gravity.CENTER_VERTICAL);
+                        r.weightSum(3f);
+                        r.marginTopDp(8);
+                        r.add(tile("1f", PRIMARY), new LinearLayout.LayoutParams(0, -2, 1f));
+                        r.add(tile("2f", ACCENT), new LinearLayout.LayoutParams(0, -2, 2f));
+                    }));
+
+                    body.add(Linear(r -> {
+                        r.horizontal();
+                        r.marginTopDp(8);
+
+                        Component<TextView, RefText<TextView, ?>> left = tile("挂载后", WARN);
+                        Component<TextView, RefText<TextView, ?>> right = tile("设权重", SUB);
+
+                        r.add(left);
+                        r.add(right);
+                        r.weight(left.ref(), 1f);
+                        r.weight(right.ref(), 3f);
+                    }));
+                }));
+
+                // ============ 十、布局：相对 ============
+                page.add(card("十、相对布局", body -> {
+                    body.add(note("start() 开连接，选中子控件写规则，end() 回来。"));
+
+                    body.add(Relative(rel -> {
+                        rel.sizeDp(-1, 132);
+                        rel.marginTopDp(8);
+                        rel.background(round(0xFFF7F8FA, 8));
+
+                        Component<TextView, RefText<TextView, ?>> a = tile("A", PRIMARY);
+                        Component<TextView, RefText<TextView, ?>> b = tile("B", ACCENT);
+                        Component<TextView, RefText<TextView, ?>> c = tile("C", WARN);
+
+                        rel.add(a);
+                        rel.add(b);
+                        rel.add(c);
+
+                        rel.start()
+                                .alignParentTop(a.ref(), true)
+                                .alignParentLeft(a.ref(), true)
+                                .alignParentTop(b.ref(), true)
+                                .alignParentRight(b.ref(), true)
+                                .below(c.ref(), a.ref())
+                                .toRightOf(c.ref(), a.ref())
+                                .end();
+                    }));
+
+                    body.add(Relative(rel -> {
+                        rel.sizeDp(-1, 96);
+                        rel.marginTopDp(8);
+                        rel.background(round(0xFFF7F8FA, 8));
+
+                        Component<TextView, RefText<TextView, ?>> a = tile("居顶", PRIMARY);
+                        Component<TextView, RefText<TextView, ?>> b = tile("居中", ACCENT);
+
+                        rel.add(a);
+                        rel.add(b);
+
+                        rel.start()
+                                .centerHorizontal(a.ref(), true)
+                                .alignParentTop(a.ref(), true)
+                                .centerInParent(b.ref(), true)
+                                .alignWithParent(b.ref(), true)
+                                .end();
+                    }));
+                }));
+
+                // ============ 十一、布局：帧与网格 ============
+                page.add(card("十一、帧布局与网格", body -> {
+                    body.add(Text(t -> {
+                        t.text("Frame：子控件用 gravity 定位");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                    }));
+
+                    body.add(Frame(f -> {
+                        f.sizeDp(-1, 88);
+                        f.marginTopDp(8);
+                        f.background(round(0xFFE8F0FF, 8));
+
+                        Component<TextView, RefText<TextView, ?>> center = tile("居中", PRIMARY);
+                        Component<TextView, RefText<TextView, ?>> left = tile("左上", ACCENT);
+
+                        f.add(center);
+                        f.add(left);
+
+                        f.gravity(center.ref(), Gravity.CENTER);
+                        f.gravity(left.ref(), Gravity.TOP | Gravity.LEFT);
+                        f.gravity(left.ref(), Gravity.TOP | Gravity.START);
+                    }));
+
+                    body.add(Text(t -> {
+                        t.text("Grid：行列 + 对齐模式 + 默认边距");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+
+                    body.add(Grid(g -> {
+                        g.columnCount(3);
+                        g.rowCount(1);
+                        g.orientation(GridLayout.HORIZONTAL);
+                        g.alignment(GridLayout.ALIGN_BOUNDS);
+                        g.defaultMargins(false);
+                        g.marginTopDp(8);
+
+                        g.add(tile("0,0", PRIMARY), new GridLayout.LayoutParams(GridLayout.spec(0), GridLayout.spec(0)));
+                        g.add(tile("0,1", ACCENT), new GridLayout.LayoutParams(GridLayout.spec(0), GridLayout.spec(1)));
+                        g.add(tile("0,2", WARN), new GridLayout.LayoutParams(GridLayout.spec(0), GridLayout.spec(2)));
+                    }));
+                }));
+
+                // ============ 十二、布局：滚动 ============
+                page.add(card("十二、滚动布局", body -> {
+                    body.add(note("固定高度，内部再套一层滚动。"));
+
+                    body.add(Scroll(sv -> {
+                        sv.sizeDp(-1, 96);
+                        sv.fill(true);
+                        sv.smoothScroll(true);
+                        sv.marginTopDp(8);
+                        sv.background(round(0xFFF7F8FA, 8));
+
+                        sv.add(Linear(col -> {
+                            col.vertical();
+                            col.paddingDp(10);
+
+                            for (int i = 1; i <= 6; i++) {
+                                final String line = "第 " + i + " 行：滚动区域里的内容";
+                                col.add(Text(tv -> {
+                                    tv.text(line);
+                                    tv.textSizeDp(13);
+                                    tv.textColor(SUB);
+                                    tv.paddingVerticalDp(6);
+                                }));
+                            }
+                        }));
+                    }));
+                }));
+
+                // ============ 十三、图片 ============
+                page.add(card("十三、图片", body -> {
+                    body.add(note("src 的 Drawable 与资源两种写法，tint、alpha、缩放都有。"));
+
+                    body.add(row(r -> {
+                        r.add(Image(img -> {
+                            img.sizeDp(64, 64);
+                            img.src(android.R.drawable.ic_menu_camera);
+                            img.scaleType(ImageView.ScaleType.CENTER_CROP);
+                            img.background(round(0xFFF7F8FA, 8));
+                        }));
+                        r.add(Image(img -> {
+                            img.sizeDp(64, 64);
+                            img.src(round(ACCENT, 0));
+                            img.tint(PRIMARY);
+                            img.imageAlpha(180);
+                            img.marginLeftDp(8);
+                            img.adjustViewBounds(true);
+                            img.cropToPadding(false);
+                            img.maxWidthDp(96);
+                            img.maxHeightDp(96);
+                        }));
+                    }));
+                }));
+
+                // ============ 十四、进度 ============
+                page.add(card("十四、进度相关", body -> {
+                    // ProgressBar
+                    body.add(Text(t -> {
+                        t.text("ProgressBar");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                    }));
+
+                    body.add(Progress(p -> {
+                        p.max(100);
+                        p.progress(40);
+                        p.secondary(70);
+                        p.progressTint(PRIMARY);
+                        p.progressBgTint(0xFFE8F0FF);
+                        p.indeterminateTint(ACCENT);
+                        p.indeterminate(false);
+                        p.marginTopDp(6);
+                    }));
+
+                    // SeekBar
+                    Component<TextView, RefText<TextView, ?>> seekEcho = Text(tv -> {
+                        tv.text("拖动值：60");
+                        tv.textSizeDp(13);
+                        tv.textColor(SUB);
+                        tv.marginTopDp(6);
+                    });
+
+                    body.add(Seek(sb -> {
+                        sb.max(100);
+                        sb.progress(60);
+                        sb.thumbTint(PRIMARY);
+                        sb.marginTopDp(2);
+                        sb.onSeekBarChange(new SeekBar.OnSeekBarChangeListener() {
+                            @Override
+                            public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                                seekEcho.ref().setText("拖动值：" + value);
+                            }
+
+                            @Override
+                            public void onStartTrackingTouch(SeekBar bar) {}
+
+                            @Override
+                            public void onStopTrackingTouch(SeekBar bar) {}
+                        });
+                    }));
+
+                    body.add(seekEcho);
+
+                    // RatingBar
+                    Component<TextView, RefText<TextView, ?>> ratingEcho = Text(tv -> {
+                        tv.text("评分：3.5");
+                        tv.textSizeDp(13);
+                        tv.textColor(SUB);
+                        tv.marginTopDp(6);
+                    });
+
+                    body.add(Rating(rb -> {
+                        rb.stars(5);
+                        rb.rating(3.5f);
+                        rb.stepSize(0.5f);
+                        rb.indicator(false);
+                        rb.marginTopDp(2);
+                        rb.onRatingChange((bar, rating, fromUser) -> {
+                            ratingEcho.ref().setText("评分：" + rating);
+                        });
+                    }));
+
+                    body.add(ratingEcho);
+                }));
+
+
+                // ============ 十五、剩余 API ============
+                page.add(card("十五、剩余 API 一览", body -> {
+                    body.add(note("上面没单独演示的方法集中挂一遍。规则会互相覆盖，这里只验证调用。"));
+
+                    // 像素尺寸、边距、内边距、着色
+                    body.add(row(r -> {
+                        r.add(Text(tv -> {
+                            tv.text("px 尺寸");
+                            tv.size(96, 64);
+                            tv.width(96);
+                            tv.height(64);
+                            tv.minWidth(48);
+                            tv.minHeightDp(24);
+                            tv.id(1001);
+                            tv.margin(4);
+                            tv.marginDp(2);
+                            tv.marginLeft(4);
+                            tv.marginTop(Math.round(tv.dpToPx(2f)));
+                            tv.marginRight(4);
+                            tv.marginBottom(4);
+                            tv.marginStart(2);
+                            tv.marginEnd(2);
+                            tv.marginHorizontal(4);
+                            tv.marginVertical(2);
+                            tv.padding(tv.dp2px(8f));
+                            tv.paddingTop(6);
+                            tv.paddingBottom(4);
+                            tv.paddingLeft(6);
+                            tv.paddingRight(6);
+                            tv.paddingStart(4);
+                            tv.paddingEnd(4);
+                            tv.paddingStartDp(2);
+                            tv.paddingEndDp(2);
+                            tv.paddingHorizontal(6);
+                            tv.paddingVertical(4);
+                            tv.tag(tv.ctx().getPackageName());
+                            tv.backgroundColor(0xFFE8F0FF);
+                            tv.backgroundTint(0x22000000);
+                            tv.textSizeDp(12);
+                            tv.gravity(Gravity.CENTER);
+                        }));
+                    }));
+
+                    // 资源背景与前景
+                    body.add(row(r -> {
+                        r.add(label("res 背景"));
+                        r.add(Text(tv -> {
+                            tv.text("background(int)");
+                            tv.textSizeDp(12);
+                            tv.paddingDp(10);
+                            tv.background(android.R.drawable.btn_default);
+                            tv.foreground(android.R.drawable.ic_menu_add);
+                            tv.foregroundColor(0x33000000);
+                            tv.foregroundTint(0xFF3370FF);
+                            tv.foregroundTint(ColorStateList.valueOf(0xFF3370FF));
+                            tv.touchForeground();
+                            tv.touchCircleBackground();
+                        }));
+                    }));
+
+                    // 可见性、交互开关、三维变换
+                    body.add(row(r -> {
+                        r.add(label("开关型"));
+                        r.add(Text(tv -> {
+                            tv.text("visibility");
+                            tv.textSizeDp(12);
+                            tv.paddingDp(10);
+                            tv.backgroundColor(0xFFE4FAFA);
+                            tv.visibility(View.VISIBLE);
+                            tv.visibility(true);
+                            tv.onClick(true);
+                            tv.onLongClick(false);
+                            tv.x(2f);
+                            tv.y(1f);
+                            tv.z(0f);
+                            tv.dz(2f);
+                        }));
+                    }));
+
+                    // 文本补充
+                    body.add(Edit(e -> {
+                        e.hint("hintColor / typeface(int)");
+                        e.hintColor(0xFF8A9099);
+                        e.hintColor(ColorStateList.valueOf(SUB));
+                        e.typeface(Typeface.MONOSPACE);
+                        e.typeface(Typeface.BOLD);
+                        e.minEms(6);
+                        e.maxEms(20);
+                        e.maxWidth(880);
+                        e.maxHeight(240);
+                        e.textSizeDp(13);
+                        e.paddingDp(10);
+                        e.marginTopDp(8);
+                        e.background(round(0xFFF7F8FA, 8));
+                    }));
+
+                    // 图标与着色
+                    body.add(row(r -> {
+                        r.add(label("图标"));
+                        r.add(Check(c -> {
+                            c.text("buttonIcon");
+                            c.textSizeDp(13);
+                            c.buttonIcon(android.R.drawable.ic_menu_add);
+                            c.buttonIcon(round(PRIMARY, 0));
+                            c.buttonTint(ColorStateList.valueOf(PRIMARY));
+                        }));
+                        r.add(Image(img -> {
+                            img.sizeDp(40, 40);
+                            img.marginLeftDp(12);
+                            img.src(android.R.drawable.ic_menu_camera);
+                            img.tint(ColorStateList.valueOf(PRIMARY));
+                        }));
+                    }));
+
+                    body.add(Progress(p -> {
+                        p.indeterminateIcon(android.R.drawable.ic_menu_rotate);
+                        p.progressIcon(android.R.drawable.ic_menu_sort_by_size);
+                        p.progressTint(ColorStateList.valueOf(PRIMARY));
+                        p.indeterminateTint(ColorStateList.valueOf(ACCENT));
+                        p.params(new LinearLayout.LayoutParams(-1, dp(6)));
+                        p.marginTopDp(8);
+                    }));
+
+                    body.add(Seek(sb -> {
+                        sb.thumb(android.R.drawable.ic_menu_compass);
+                        sb.thumbTint(ColorStateList.valueOf(PRIMARY));
+                        sb.marginTopDp(4);
+                    }));
+
+                    // 相对布局剩余规则
+                    body.add(Relative(rel -> {
+                        rel.sizeDp(-1, 120);
+                        rel.marginTopDp(8);
+                        rel.background(round(0xFFF7F8FA, 8));
+
+                        Component<TextView, RefText<TextView, ?>> a = tile("A", PRIMARY);
+                        Component<TextView, RefText<TextView, ?>> b = tile("B", ACCENT);
+                        Component<TextView, RefText<TextView, ?>> c = tile("C", WARN);
+
+                        rel.add(a);
+                        rel.add(b);
+                        rel.add(c);
+
+                        rel.start()
+                                .alignParentBottom(a.ref(), true)
+                                .alignParentStart(b.ref(), true)
+                                .alignParentEnd(c.ref(), true)
+                                .toStartOf(c.ref(), b.ref())
+                                .toEndOf(c.ref(), b.ref())
+                                .alignTop(a.ref(), b.ref())
+                                .alignBottom(a.ref(), b.ref())
+                                .alignLeft(a.ref(), b.ref())
+                                .alignRight(a.ref(), c.ref())
+                                .alignStart(a.ref(), b.ref())
+                                .alignEnd(a.ref(), c.ref())
+                                .alignBaseline(a.ref(), b.ref())
+                                .above(a.ref(), b.ref())
+                                .toLeftOf(a.ref(), b.ref())
+                                .centerVertical(c.ref(), true)
+                                .end();
+                    }));
+
+                    // 网格与滚动补充
+                    body.add(Grid(g -> {
+                        g.vertical();
+                        g.horizontal();
+                        g.defaultMargins();
+                        g.columnCount(2);
+                        g.marginTopDp(8);
+                        g.add(tile("G1", PRIMARY), new GridLayout.LayoutParams(GridLayout.spec(0), GridLayout.spec(0)));
+                        g.add(tile("G2", ACCENT), new GridLayout.LayoutParams(GridLayout.spec(0), GridLayout.spec(1)));
+                    }));
+
+                    body.add(Scroll(sv -> {
+                        sv.sizeDp(-1, 64);
+                        sv.fill();
+                        sv.smoothScroll();
+                        sv.marginTopDp(8);
+                        sv.background(round(0xFFF7F8FA, 8));
+                        sv.add(tile("滚动内容", SUB));
+                    }));
+                }));
+
+                // ============ 页脚 ============
+                page.add(Text(foot -> {
+                    foot.text("MIT License · 阿恒");
+                    foot.textSizeDp(12);
+                    foot.textColor(SUB);
+                    foot.gravity(Gravity.CENTER);
+                    foot.marginTopDp(28);
+                    foot.marginBottomDp(24);
                 }));
             }));
+        }).get());
+    }
+
+    // ============ 构件 ============
+
+    // 卡片
+    private Component<LinearLayout, RefLinear<LinearLayout, ?>> card(String title,
+            Method<RefLinear<LinearLayout, ?>> body) {
+        return Linear(c -> {
+            c.vertical();
+            c.marginTopDp(12);
+            c.paddingDp(16);
+            c.background(round(CARD, 14));
+            c.elevationDp(1);
+
+            c.add(Text(t -> {
+                t.text(title);
+                t.textSizeDp(16);
+                t.typeface(Typeface.DEFAULT_BOLD);
+                t.textColor(INK);
+                t.marginBottomDp(6);
+            }));
+
+            body.call(c);
         });
     }
 
-    // ============ 权重演示 ============
-    private void demoWeight(RefLinear<LinearLayout, ?> box) {
-        card(box, area -> {
-            h3(area, "权重：1 : 2 : 3");
-            area.layout(linear(row -> {
-                row.size(-1, -2).marginTopDp(10).horizontal();
-                weightBlock(row, "1f", 1f, R.color.md_primary_container, R.color.md_on_primary_container);
-                weightBlock(row, "2f", 2f, R.color.md_secondary_container, R.color.md_on_secondary_container);
-                weightBlock(row, "3f", 3f, R.color.md_tertiary_container, R.color.md_on_tertiary_container);
-            }));
-
-            h3(area, "权重总和：weightSum(4f)");
-            para(area, "两个 1f 合计只占一半，多出来的 2f 留空。");
-            area.layout(linear(row -> {
-                row.size(-1, -2).marginTopDp(10).horizontal().weightSum(4f);
-                weightBlock(row, "1f", 1f, R.color.md_primary_container, R.color.md_on_primary_container);
-                weightBlock(row, "1f", 1f, R.color.md_secondary_container, R.color.md_on_secondary_container);
-            }));
+    // 行
+    private Component<LinearLayout, RefLinear<LinearLayout, ?>> row(
+            Method<RefLinear<LinearLayout, ?>> body) {
+        return Linear(r -> {
+            r.horizontal();
+            r.gravity(Gravity.CENTER_VERTICAL);
+            r.marginTopDp(8);
+            body.call(r);
         });
     }
 
-    // 参与权重分配的色块。宽度交给 weight，所以必须是 0
-    private void weightBlock(RefLinear<LinearLayout, ?> row, String label, float weight, int bgColor, int fgColor) {
-        row.view(text(tv -> {
-            tv.size(0, -2).paddingVerticalDp(12).text(label).textSizeDp(12)
-                    .gravity(Gravity.CENTER).textColor(getColor(fgColor));
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(getColor(bgColor));
-            g.setCornerRadius(tv.dp2px(8f));
-            tv.ref().setBackground(g); // ref() 逃逸
-            row.weight(tv, weight); // 引用版：块里就是那个子控件
-        }));
+    // 说明文字
+    private Component<TextView, RefText<TextView, ?>> note(String text) {
+        return Text(tv -> {
+            tv.text(text);
+            tv.textSizeDp(12);
+            tv.textColor(SUB);
+            tv.marginTopDp(2);
+        });
     }
 
-    // ============ Markdown 组件 ============
-
-    // H1 标题
-    private void h1(RefLayout<?, ?> box, String text) {
-        box.view(text(tv -> {
-            tv.size(-1, -2).text(text).textSizeDp(40)
-                    .textColor(getColor(R.color.md_primary)).typeface(Typeface.BOLD);
-        }));
+    // API 名
+    private Component<TextView, RefText<TextView, ?>> label(String text) {
+        return Text(tv -> {
+            tv.text(text);
+            tv.textSizeDp(11);
+            tv.typeface(Typeface.MONOSPACE);
+            tv.textColor(SUB);
+            tv.widthDp(96);
+        });
     }
 
-    // H2 章节标题
-    private void h2(RefLayout<?, ?> box, String text) {
-        box.view(text(tv -> {
-            tv.size(-1, -2).marginTopDp(28).text(text).textSizeDp(22)
-                    .textColor(getColor(R.color.md_on_surface)).typeface(Typeface.BOLD);
-        }));
+    // 色块
+    private Component<TextView, RefText<TextView, ?>> tile(String text, int color) {
+        return Text(tv -> {
+            tv.text(text);
+            tv.textSizeDp(12);
+            tv.textColor(0xFFFFFFFF);
+            tv.gravity(Gravity.CENTER);
+            tv.paddingDp(10);
+            tv.background(round(color, 8));
+        });
     }
 
-    // H3 小节标题
-    private void h3(RefLayout<?, ?> box, String text) {
-        box.view(text(tv -> {
-            tv.size(-1, -2).marginTopDp(18).text(text).textSizeDp(16)
-                    .textColor(getColor(R.color.md_secondary)).typeface(Typeface.BOLD);
-        }));
+    // 圆角背景
+    private Drawable round(int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radiusDp * getResources().getDisplayMetrics().density + 0.5f);
+        return g;
     }
 
-    // 段落
-    private void para(RefLayout<?, ?> box, String text) {
-        box.view(text(tv -> {
-            tv.size(-1, -2).marginTopDp(8).text(text).textSizeDp(14)
-                    .textColor(getColor(R.color.md_on_surface_variant));
-        }));
+    // dp 转像素
+    private int dp(float dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    // 徽章
-    private void badge(RefLayout<?, ?> box, String text) {
-        box.view(text(tv -> {
-            tv.size(-2, -2).marginTopDp(12).paddingDp(12, 4, 12, 4)
-                    .text(text).textSizeDp(12).gravity(Gravity.CENTER)
-                    .textColor(getColor(R.color.md_on_primary_container));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(getColor(R.color.md_primary_container));
-            bg.setCornerRadius(tv.dp2px(20f));
-            tv.ref().setBackground(bg); // ref() 逃逸
-        }));
-    }
-
-    // 引用块
-    private void quote(RefLayout<?, ?> box, String text) {
-        box.layout(linear(q -> {
-            q.size(-1, -2).marginTopDp(16).paddingDp(14).horizontal();
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(getColor(R.color.md_surface_container_low));
-            bg.setCornerRadius(q.dp2px(12f));
-            q.ref().setBackground(bg); // ref() 逃逸
-
-            q.view(text(gt -> {
-                gt.size(-2, -2).text("›").textSizeDp(18).typeface(Typeface.BOLD)
-                        .textColor(getColor(R.color.md_primary)).gravity(Gravity.CENTER_VERTICAL);
-            }));
-            q.view(text(t -> {
-                t.size(0, -2).paddingLeftDp(10)
-                        .text(text).textSizeDp(14).textColor(getColor(R.color.md_on_surface))
-                        .gravity(Gravity.CENTER_VERTICAL);
-                q.weight(t, 1f); // 引用版：撑满剩余宽度
-            }));
-        }));
-    }
-
-    // 代码块：深色圆角 + 等宽字体
-    private void code(RefLayout<?, ?> box, String code) {
-        box.view(text(tv -> {
-            tv.size(-1, -2).marginTopDp(10).paddingDp(14, 10, 14, 10)
-                    .text(code).textSizeDp(12).textIsSelectable()
-                    .textColor(getColor(R.color.md_inverse_on_surface))
-                    .typeface(Typeface.MONOSPACE);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(getColor(R.color.md_inverse_surface));
-            bg.setCornerRadius(tv.dp2px(10f));
-            tv.ref().setBackground(bg); // ref() 逃逸
-        }));
-    }
-
-    // 小标签
-    private void tag(RefLayout<?, ?> box, String text, int bgColor, int fgColor) {
-        box.view(text(tv -> {
-            tv.size(-2, -2).marginLeftDp(8).paddingDp(8, 3, 8, 3)
-                    .text(text).textSizeDp(12).gravity(Gravity.CENTER)
-                    .textColor(getColor(fgColor));
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(getColor(bgColor));
-            g.setCornerRadius(tv.dp2px(12f));
-            tv.ref().setBackground(g); // ref() 逃逸
-        }));
-    }
-
-    // 网格色块
-    private void cell(RefLayout<?, ?> box, String text, int bgColor, int fgColor) {
-        box.view(text(tv -> {
-            tv.size(-1, tv.dp2px(48f)).text(text).textSizeDp(14)
-                    .gravity(Gravity.CENTER).textColor(getColor(fgColor));
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(getColor(bgColor));
-            g.setCornerRadius(tv.dp2px(10f));
-            tv.ref().setBackground(g); // ref() 逃逸
-        }));
-    }
-
-    // 通用卡片容器
-    private void card(RefLinear<LinearLayout, ?> box, Method<RefLinear<LinearLayout, ?>> content) {
-        box.layout(frame(new MaterialCardView(this), card -> {
-            card.ref().setRadius(card.dp2px(16f)); // ref() 逃逸
-            card.ref().setCardBackgroundColor(getColor(R.color.md_surface_container_low));
-            card.size(-1, -2).marginTopDp(14).elevationDp(0);
-
-            card.layout(linear(area -> {
-                area.size(-1, -2).paddingDp(16).vertical();
-                content.call(area);
-            }));
-        }));
-    }
-
-    private void toast(String msg) {
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    // 像素字号换算
+    private float textSizePx() {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
+                getResources().getDisplayMetrics());
     }
 
 }

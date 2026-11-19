@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.10.2'
+    implementation 'com.github.kkaHeng:hdsl:26.11.1'
 }
 ```
 
@@ -47,7 +47,7 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.10.2"
+hdsl = "26.11.1"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
@@ -76,111 +76,92 @@ public class MainActivity extends AppCompatActivity implements HDSL {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
 
-        setContentView(build(text(tv -> {
-            tv.text("你好，世界")
-              .textSizeDp(24);
-        })));
+        setContentView(Scroll(root -> {
+            root.size(-1, -1).fill();
+
+            root.add(Text(tv -> {
+                tv.text("你好，世界")
+                  .textSizeDp(24);
+            }));
+        }).get());
     }
 }
 ```
 
-`build(...)` 返回创建好的 View，直接交给 `setContentView`。
+`Text(...)` 返回一个 `Component`，`root.add(...)` 把它收进容器，`.get()` 取出配置好的 `ScrollView` 交给 `setContentView`。
 
 ---
 
-## 放多个控件
+## 核心：Component
 
-用 `linear(...)` 建一个竖排布局，再往里加子控件：
+`Component` 只装两样东西：**哪个控件**、**怎么配置**。配置不立刻执行——等容器把它挂上去之后才跑。
+
+这条规则解决一个具体问题：`weight`、`RelativeLayout` 的规则这类只存在于容器 `LayoutParams` 里的属性，配置时一定已经能拿到正确的 `LayoutParams` 子类。
+
+三种来源，产出同一个 `Component`：
 
 ```java
-setContentView(build(linear(root -> {
-    root.vertical()
-        .paddingDp(24);
-
-    root.view(text(tv -> {
-        tv.text("标题")
-          .textSizeDp(24);
-    }));
-
-    root.view(text(tv -> {
-        tv.text("这是一行正文。")
-          .textSizeDp(16);
-    }));
-})));
+add(Text(tv -> ...));                      // 无参：框架 new
+add(Text(Button.class, b -> ...));         // Class：反射创建
+add(Text(new TextView(this), tv -> ...));  // 实例：只做配置
 ```
 
-`root.view(...)` 添加控件，`root.layout(...)` 添加布局。
+框架创建时先试 `(Context, AttributeSet)`，再退到 `(Context)`。
 
 ---
 
-## view / layout 的展开规则
+## 添加：五个 add
 
-`ref/layout/` 下 5 个接口、每个 10 个 default 方法，合计 50 个签名。这不是写多了，是一张乘法表：
+`Component` 收掉了「来源」这一维，于是每种原生 `addView` 只需要一个方法：
 
-| 维度 | 取值 | 个数 |
-|---|---|---|
-| 添加方式（一个接口一种） | 无参 / 索引 / 尺寸 / 参数 / 索引 + 参数 | 5 |
-| 控件类别（每个接口内） | `view`（View）/ `layout`（ViewGroup） | 2 |
-| 来源（每个类别内） | `Element` / 裸实例 / 实例 + 配置 / 裸 `Class` / `Class` + 配置 | 5 |
-
-5 × 2 × 5 = 50，一个不多一个不少。
-
-**规则一：一个接口对应一种原生 `addView`。**
-
-| 接口 | 对应的原生添加 |
+| 方法 | 对应原生 |
 |---|---|
-| `AddViewAction` | `addView(View)` |
-| `AddViewIndexAction` | `addView(View, int)` |
-| `AddViewSizeAction` | `addView(View, int, int)` |
-| `AddViewParamsAction` | `addView(View, LayoutParams)` |
-| `AddViewIndexParamsAction` | `addView(View, int, LayoutParams)` |
-
-**规则二：接口内 `view` 与 `layout` 严格同构。** 两个方法名各写五份，`layout` 只是把 `View` 换成 `ViewGroup`、把配置器从 `RefView` 换成 `RefLayout`。所以任何接口里 `view` 与 `layout` 永远成对出现、数量永远相等。
-
-**规则三：新增一种添加方式 = 新增一个接口。** `implements Reference<V>, ReturnMe<V, T>, CtxProvider`，写满 10 个 default 方法，再让 `RefLayout` implements 它，原有五个接口一行都不用改。规则短到这个程度，所以它不需要模板文件——照着现有接口抄一遍就是全部。
-
-把五个接口摊开看，就是这张表（每行一种添加方式，每列一种来源）：
+| `add(c)` | `addView(View)` |
+| `add(c, index)` | `addView(View, int)` |
+| `add(c, width, height)` | `addView(View, int, int)` |
+| `add(c, params)` | `addView(View, LayoutParams)` |
+| `add(c, index, params)` | `addView(View, int, LayoutParams)` |
 
 ```java
-view(Element)            view(View)            view(View, Method)
-view(Element, 0)         view(View, 0)         view(View, 0, Method)
-view(Element, 0, -2)     view(View, 0, -2)     view(View, 0, -2, Method)
-view(Element, params)    view(View, params)    view(View, params, Method)
-view(Element, 0, params) view(View, 0, params) view(View, 0, params, Method)
+root.add(Text(tv -> tv.text("追加")));
+root.add(Text(tv -> tv.text("插到最前")), 0);
+root.add(Text(tv -> tv.text("固定尺寸")), 240, 120);
+root.add(Text(tv -> tv.text("带权重")),
+         new LinearLayout.LayoutParams(0, -2, 1f));
 ```
 
-`layout` 侧同构（`View` → `ViewGroup`，`RefView` → `RefLayout`）；`Class` 版把上面 `View` 那两列替换掉即可。
-
-签名顺序固定为「**来源 → 添加方式的参数（索引 / 尺寸 / 参数）→ 配置器**」。配置器只出现在「实例 / `Class`」的带配置重载里；`Element` 版把配置收在构件内部（`text(tv -> ...)`），所以不带 `Method` 参数。
-
----
-
-## 嵌套布局
-
-布局可以继续往里套：
+手里已经有原生控件、不想包 `Component`，走后门：
 
 ```java
-root.layout(linear(row -> {
-    row.horizontal();
-
-    row.view(text(tv -> {
-        tv.text("左");
-    }));
-
-    row.view(text(tv -> {
-        tv.text("右");
-    }));
-}));
+root.view(view);                // addView(View)
+root.view(view, tv -> ...);     // 加完再配置
+root.view(TextView.class);      // 反射创建
+root.layout(linearLayout);      // 加一个布局
 ```
 
 ---
 
-## 设置属性
+## 组件分类
 
-配置器里拿到的就是该控件的引用，属性直接写在它上面：
+每个分类一个组合接口，主入口 `HDSL` 全部接上：
+
+| 分类 | 接口 | 组件 | 工厂方法 |
+|---|---|---|---|
+| 文本 | `TextComponent` | 文本框 / 按钮 / 输入框 / 勾选框 / 单选框 / 开关 | `Text` `Button` `Edit` `Check` `Radio` `Switch` |
+| 布局 | `LayoutComponent` | 线性 / 相对 / 帧 / 网格 / 滚动 | `Linear` `Relative` `Frame` `Grid` `Scroll` |
+| 图片 | `ImageComponent` | 图片 | `Image` |
+| 进度 | `ProgressComponent` | 进度条 / 拖动条 / 评分条 | `Progress` `Seek` `Rating` |
+
+分类按继承链走：`Switch → CompoundButton → Button → TextView`，所以开关属于文本类；`SeekBar`、`RatingBar` 继承自 `ProgressBar`，跟进度条一类。
+
+---
+
+## 属性
+
+配置器里拿到的就是引用对象，属性链式写，返回值永远是它自己：
 
 ```java
-root.view(text(tv -> {
+root.add(Text(tv -> {
     tv.text("提交")
       .textSizeDp(16)
       .paddingDp(12, 8, 12, 8)
@@ -190,79 +171,115 @@ root.view(text(tv -> {
 }));
 ```
 
-尺寸都有像素与 DP 两套写法：
+尺寸都有像素与 DP 两套：
 
 ```java
-padding(12)      paddingDp(12)
-size(48)         sizeDp(48)
-margin(8)        marginDp(8)
+padding(12)   paddingDp(12)
+size(48)      sizeDp(48)
+margin(8)     marginDp(8)
 ```
 
 `textSize` 默认按 SP 计算，另有 `textSizeDp`、`textSizePx`。
 
----
-
-## 处理交互
-
-监听器写在属性链里：
+事件直接写在链上：
 
 ```java
-root.view(text(tv -> {
-    tv.text("点我")
-      .paddingDp(12, 8, 12, 8)
-      .onClick(v -> Toast.makeText(this, "点到了", Toast.LENGTH_SHORT).show());
-}));
+Button(b -> b.text("点我")
+        .onClick(v -> Toast.makeText(this, "点到了", Toast.LENGTH_SHORT).show()));
 ```
 
 ---
 
 ## 拿到原生控件
 
-需要原生方法时，用 `ref()`：
+`ref()` 随时逃逸：
 
 ```java
-root.view(text(tv -> {
-    tv.text("圆角背景")
-      .paddingDp(12);
+Text(tv -> {
+    tv.text("圆角背景").paddingDp(12);
 
     GradientDrawable bg = new GradientDrawable();
     bg.setColor(0xFFE8F0FE);
     bg.setCornerRadius(tv.dp2px(12)); // dp 转像素
 
-    tv.ref().setBackground(bg);       // 原生 View
-}));
+    tv.ref().setBackground(bg);       // 原生 TextView
+});
 ```
 
 ---
 
-## 使用已有实例
+## 布局参数
 
-控件已经 new 好了，可以直接传进去：
-
-```java
-TextView title = new TextView(this);
-title.setText("现成的 TextView");
-
-setContentView(build(linear(root -> {
-    root.view(title);
-})));
-```
-
-也可以只传 `Class`，由框架创建：
+`weight` 不是控件属性，是容器的布局参数。两种写法：
 
 ```java
-setContentView(build(linear(root -> {
-    root.view(TextView.class);
-})));
+// 参数版：权重写在 LayoutParams 里
+row.add(Text(tv -> tv.text("1f")),
+        new LinearLayout.LayoutParams(0, -2, 1f));
+
+// 挂载后点名设置
+row.add(child);
+row.weight(child.ref(), 2f);
+
+// 权重总和
+row.weightSum(3f);
 ```
 
-> 这两种写法的配置器只能设通用属性（尺寸、边距、背景、监听等）。控件专属属性请用 `text(...)`、`linear(...)` 这类方法。
+宽度必须是 0，`weight` 分的是剩余空间；`weightSum` 大于权重之和时，多出来的部分留白。
+
+---
+
+## 自定义组件
+
+加一个控件三步，不用改任何已有代码：
+
+```java
+// 1. 引用类：写它自己的属性
+public class RefChip<V extends Chip, T extends RefChip<V, T>>
+        extends RefView<V, T> {
+
+    public RefChip(V ref) { super(ref); }
+
+    public T chipText(CharSequence text) {
+        ref().setText(text);
+        return me();
+    }
+}
+```
+
+```java
+// 2. 工厂接口：三个重载
+public interface HChip extends CtxProvider {
+
+    default Component<Chip, RefChip<Chip, ?>> Chip(
+            Method<RefChip<Chip, ?>> md) {
+        return Chip(new Chip(ctx()), md);
+    }
+
+    default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
+            Class<T> clazz, Method<RefChip<T, ?>> md) {
+        return Chip(HUtils.create(ctx(), clazz), md);
+    }
+
+    default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
+            T view, Method<RefChip<T, ?>> md) {
+        return new Component<>(new RefChip<>(view), md);
+    }
+}
+```
+
+```java
+// 3. 挂到分类接口上
+public interface TextComponent extends
+        RefText.HText, RefButton.HButton, HChip {
+}
+```
 
 ---
 
 ## 完整示例
 
-一个可滚动的页面：
+一个可滚动的页面，覆盖全部四类组件：
 
 ```java
 public class MainActivity extends AppCompatActivity implements HDSL {
@@ -271,48 +288,37 @@ public class MainActivity extends AppCompatActivity implements HDSL {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
 
-        setContentView(build(scroll(root -> {
-            root.fillViewport();
+        setContentView(Scroll(root -> {
+            root.size(-1, -1).fill();
 
-            root.layout(linear(page -> {
-                page.vertical()
-                    .paddingDp(24);
+            root.add(Linear(page -> {
+                page.vertical().paddingDp(24);
 
-                page.view(text(tv -> {
-                    tv.text("我的页面")
-                      .textSizeDp(28)
-                      .textColor(0xFF1A1C1E);
+                page.add(Text(tv -> tv.text("我的页面")
+                        .textSizeDp(28)
+                        .textColor(0xFF1A1C1E)));
+
+                page.add(Edit(e -> e.hint("请输入内容")
+                        .marginTopDp(12)));
+
+                page.add(Linear(row -> {
+                    row.horizontal().marginTopDp(12);
+                    row.add(Text(tv -> tv.text("左")),
+                            new LinearLayout.LayoutParams(0, -2, 1f));
+                    row.add(Text(tv -> tv.text("右")),
+                            new LinearLayout.LayoutParams(0, -2, 2f));
                 }));
 
-                page.view(text(tv -> {
-                    tv.text("这里是正文。")
-                      .textSizeDp(16)
-                      .marginTopDp(8)
-                      .textColor(0xFF44474E);
-                }));
+                page.add(Progress(p -> p.max(100)
+                        .progress(40).marginTopDp(12)));
 
-                page.layout(frame(card -> {
-                    card.paddingDp(16)
+                page.add(Button(b -> b.text("提交")
+                        .allCaps(false)
                         .marginTopDp(16)
-                        .backgroundColor(0xFFE8F0FE);
-
-                    card.view(text(tv -> {
-                        tv.text("卡片内容")
-                          .textSizeDp(16);
-                    }));
-                }));
-
-                page.view(text(button -> {
-                    button.text("按钮")
-                          .textSizeDp(16)
-                          .paddingDp(12, 8, 12, 8)
-                          .marginTopDp(16)
-                          .textColor(0xFFFFFFFF)
-                          .backgroundColor(0xFF3D5A80)
-                          .onClick(v -> Toast.makeText(this, "点到了", Toast.LENGTH_SHORT).show());
-                }));
+                        .onClick(v -> Toast.makeText(this,
+                                "点到了", Toast.LENGTH_SHORT).show())));
             }));
-        })));
+        }).get());
     }
 }
 ```

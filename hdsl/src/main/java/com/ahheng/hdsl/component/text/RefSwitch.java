@@ -1,9 +1,12 @@
-package com.ahheng.hdsl.ref;
+package com.ahheng.hdsl.component.text;
 
 import android.content.res.ColorStateList;
 import android.widget.Switch;
 
-import com.ahheng.hdsl.ref.RefCheck;
+import com.ahheng.hdsl.CtxProvider;
+import com.ahheng.hdsl.component.Component;
+import com.ahheng.hdsl.md.Method;
+import com.ahheng.hdsl.util.HUtils;
 
 // 开关引用
 public class RefSwitch<V extends Switch, T extends RefSwitch<V, T>>
@@ -12,8 +15,6 @@ public class RefSwitch<V extends Switch, T extends RefSwitch<V, T>>
     public RefSwitch(V view) {
         super(view);
     }
-
-    // 开关属性
 
     // 设置滑块着色
     public T thumbTint(ColorStateList list) {
@@ -68,6 +69,25 @@ public class RefSwitch<V extends Switch, T extends RefSwitch<V, T>>
     // 设置开关内边距。DP
     public T switchPaddingDp(float padding) {
         return switchPadding(dp2px(padding));
+    }
+
+    public interface HSwitch extends CtxProvider {
+
+        // 直接创建开关并配置
+        default Component<Switch, RefSwitch<Switch, ?>> Switch(Method<RefSwitch<Switch,?>> md) {
+            return Switch(new Switch(ctx()), md);
+        }
+
+        // 给定类型创建开关并配置
+        default <T extends Switch> Component<T, RefSwitch<T, ?>> Switch(Class<T> clazz, Method<RefSwitch<T,?>> md) {
+            return Switch(HUtils.create(ctx(), clazz), md);
+        }
+
+        // 给定开关并配置
+        default <T extends Switch> Component<T, RefSwitch<T, ?>> Switch(T view, Method<RefSwitch<T, ?>> md) {
+            return new Component<>(new RefSwitch<>(view), md);
+        }
+
     }
 
 }

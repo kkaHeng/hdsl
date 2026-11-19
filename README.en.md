@@ -1,16 +1,16 @@
 # HDSL
 
-Born out of the narrowest crack, I build my road from history.
+Born from a crevice, paving the road with history.
 
 [![](https://jitpack.io/v/kkaHeng/hdsl.svg)](https://jitpack.io/#kkaHeng/hdsl)
 
-English | [汉语](README.md)
+[汉语](README.md) | English
 
 ---
 
-Write Android UIs with **Java code**, no XML.
+Write Android UIs in **Java code**, no XML.
 
-Prerequisite: **Java 8**.
+Requires **Java 8**.
 
 ---
 
@@ -18,7 +18,7 @@ Prerequisite: **Java 8**.
 
 ### 1. Add the repository
 
-Open the project-level `settings.gradle` and add one line to `repositories`:
+Open `settings.gradle` in the project root and add one line to `repositories`:
 
 ```gradle
 dependencyResolutionManagement {
@@ -33,27 +33,23 @@ dependencyResolutionManagement {
 
 ### 2. Add the dependency
 
-**Option 1**: put the coordinates directly in your module's `build.gradle`:
+**Option one**: write the coordinate directly in the module's `build.gradle`:
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.10.2'
+    implementation 'com.github.kkaHeng:hdsl:26.11.1'
 }
 ```
 
-**Option 2**: use the version catalog (`gradle/libs.versions.toml`) — pick one of the two.
-
-Declare it first:
+**Option two**: use a version catalog (`gradle/libs.versions.toml`). Pick one, not both.
 
 ```toml
 [versions]
-hdsl = "26.10.2"
+hdsl = "26.11.1"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
 ```
-
-Then reference it in your module's `build.gradle`:
 
 ```gradle
 dependencies {
@@ -61,13 +57,13 @@ dependencies {
 }
 ```
 
-The latest version is shown in the badge above, or [here](https://jitpack.io/#kkaHeng/hdsl).
+The current version is on the badge above, or [here](https://jitpack.io/#kkaHeng/hdsl).
 
 ---
 
 ## Your first screen
 
-Create an Activity, implement `HDSL`, and write the following in `onCreate`:
+Create an Activity that implements `HDSL` and write it in `onCreate`:
 
 ```java
 public class MainActivity extends AppCompatActivity implements HDSL {
@@ -76,111 +72,92 @@ public class MainActivity extends AppCompatActivity implements HDSL {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
 
-        setContentView(build(text(tv -> {
-            tv.text("Hello, world")
-              .textSizeDp(24);
-        })));
+        setContentView(Scroll(root -> {
+            root.size(-1, -1).fill();
+
+            root.add(Text(tv -> {
+                tv.text("Hello, world")
+                  .textSizeDp(24);
+            }));
+        }).get());
     }
 }
 ```
 
-`build(...)` returns the created View, ready for `setContentView`.
+`Text(...)` returns a `Component`, `root.add(...)` hands it to the container, and `.get()` unwraps the configured `ScrollView` for `setContentView`.
 
 ---
 
-## Adding several widgets
+## The core: Component
 
-Build a vertical layout with `linear(...)`, then add children to it:
+A `Component` holds exactly two things: **which widget** and **how to configure it**. Configuration does not run immediately — it runs after the container has mounted the widget.
+
+That rule solves a concrete problem: properties that live inside the container's `LayoutParams` (`weight`, `RelativeLayout` rules) are guaranteed to see the right `LayoutParams` subclass by the time they are applied.
+
+Three sources, one `Component`:
 
 ```java
-setContentView(build(linear(root -> {
-    root.vertical()
-        .paddingDp(24);
-
-    root.view(text(tv -> {
-        tv.text("Title")
-          .textSizeDp(24);
-    }));
-
-    root.view(text(tv -> {
-        tv.text("A line of body text.")
-          .textSizeDp(16);
-    }));
-})));
+add(Text(tv -> ...));                      // no arg: framework creates it
+add(Text(Button.class, b -> ...));         // Class: reflection
+add(Text(new TextView(this), tv -> ...));  // instance: configure only
 ```
 
-`root.view(...)` adds a widget, `root.layout(...)` adds a layout.
+When creating, the framework tries `(Context, AttributeSet)` first, then falls back to `(Context)`.
 
 ---
 
-## How view / layout expand
+## Adding: five `add` methods
 
-`ref/layout/` holds 5 interfaces, 10 default methods each — 50 signatures in total. That's not verbosity, it's a multiplication table:
+`Component` swallows the "source" dimension, so each native `addView` needs exactly one method:
 
-| Dimension | Values | Count |
-|---|---|---|
-| Adding style (one interface per style) | plain / index / size / params / index + params | 5 |
-| Widget kind (inside each interface) | `view` (View) / `layout` (ViewGroup) | 2 |
-| Source (inside each kind) | `Element` / bare instance / instance + configurator / bare `Class` / `Class` + configurator | 5 |
-
-5 × 2 × 5 = 50 — not one more, not one less.
-
-**Rule 1: one interface per native `addView`.**
-
-| Interface | Native call it wraps |
+| Method | Native call |
 |---|---|
-| `AddViewAction` | `addView(View)` |
-| `AddViewIndexAction` | `addView(View, int)` |
-| `AddViewSizeAction` | `addView(View, int, int)` |
-| `AddViewParamsAction` | `addView(View, LayoutParams)` |
-| `AddViewIndexParamsAction` | `addView(View, int, LayoutParams)` |
-
-**Rule 2: `view` and `layout` are strictly isomorphic inside an interface.** Each name is written five times; `layout` only swaps `View` for `ViewGroup` and `RefView` for `RefLayout`. That's why they always come in pairs, always in equal numbers.
-
-**Rule 3: a new adding style means a new interface.** `implements Reference<V>, ReturnMe<V, T>, CtxProvider`, write the 10 default methods, then let `RefLayout` implement it — not a single line of the existing five changes. The rule is short enough that it needs no template file: copying an existing interface is the whole job.
-
-Spread the five interfaces out and you get this table (one adding style per row, one source per column):
+| `add(c)` | `addView(View)` |
+| `add(c, index)` | `addView(View, int)` |
+| `add(c, width, height)` | `addView(View, int, int)` |
+| `add(c, params)` | `addView(View, LayoutParams)` |
+| `add(c, index, params)` | `addView(View, int, LayoutParams)` |
 
 ```java
-view(Element)            view(View)            view(View, Method)
-view(Element, 0)         view(View, 0)         view(View, 0, Method)
-view(Element, 0, -2)     view(View, 0, -2)     view(View, 0, -2, Method)
-view(Element, params)    view(View, params)    view(View, params, Method)
-view(Element, 0, params) view(View, 0, params) view(View, 0, params, Method)
+root.add(Text(tv -> tv.text("appended")));
+root.add(Text(tv -> tv.text("insert at 0")), 0);
+root.add(Text(tv -> tv.text("fixed size")), 240, 120);
+root.add(Text(tv -> tv.text("weighted")),
+         new LinearLayout.LayoutParams(0, -2, 1f));
 ```
 
-`layout` mirrors it (`View` → `ViewGroup`, `RefView` → `RefLayout`); the `Class` variants simply replace the two `View` columns.
-
-Parameter order is always **source → the adding style's arguments (index / size / params) → configurator**. The configurator only appears on the "instance / `Class`" overloads; the `Element` form carries its configuration inside the builder (`text(tv -> ...)`), which is why it takes no `Method`.
-
----
-
-## Nesting layouts
-
-Layouts can be nested:
+Already holding a native widget and don't want to wrap it? Use the back door:
 
 ```java
-root.layout(linear(row -> {
-    row.horizontal();
-
-    row.view(text(tv -> {
-        tv.text("Left");
-    }));
-
-    row.view(text(tv -> {
-        tv.text("Right");
-    }));
-}));
+root.view(view);                // addView(View)
+root.view(view, tv -> ...);     // add, then configure
+root.view(TextView.class);      // reflection
+root.layout(linearLayout);      // add a layout
 ```
 
 ---
 
-## Setting properties
+## Component categories
 
-Inside the configurator you get that widget's reference — write properties straight onto it:
+Each category is one composite interface, and the `HDSL` entry point wires all of them:
+
+| Category | Interface | Components | Factories |
+|---|---|---|---|
+| Text | `TextComponent` | TextView / Button / EditText / CheckBox / RadioButton / Switch | `Text` `Button` `Edit` `Check` `Radio` `Switch` |
+| Layout | `LayoutComponent` | Linear / Relative / Frame / Grid / Scroll | `Linear` `Relative` `Frame` `Grid` `Scroll` |
+| Image | `ImageComponent` | ImageView | `Image` |
+| Progress | `ProgressComponent` | ProgressBar / SeekBar / RatingBar | `Progress` `Seek` `Rating` |
+
+Categories follow inheritance: `Switch → CompoundButton → Button → TextView`, so a switch is a text component; `SeekBar` and `RatingBar` extend `ProgressBar`, so they sit with progress.
+
+---
+
+## Properties
+
+Inside a configurator you hold the reference itself. Properties chain, and every call returns the same object:
 
 ```java
-root.view(text(tv -> {
+root.add(Text(tv -> {
     tv.text("Submit")
       .textSizeDp(16)
       .paddingDp(12, 8, 12, 8)
@@ -190,79 +167,115 @@ root.view(text(tv -> {
 }));
 ```
 
-Every length comes in pixels and DP:
+Every size comes in pixels and dp:
 
 ```java
-padding(12)      paddingDp(12)
-size(48)         sizeDp(48)
-margin(8)        marginDp(8)
+padding(12)   paddingDp(12)
+size(48)      sizeDp(48)
+margin(8)     marginDp(8)
 ```
 
-`textSize` uses SP by default; `textSizeDp` and `textSizePx` are also available.
+`textSize` is in sp; `textSizeDp` and `textSizePx` are also available.
 
----
-
-## Handling interaction
-
-Listeners go straight into the chain:
+Listeners go inline:
 
 ```java
-root.view(text(tv -> {
-    tv.text("Tap me")
-      .paddingDp(12, 8, 12, 8)
-      .onClick(v -> Toast.makeText(this, "Tapped", Toast.LENGTH_SHORT).show());
-}));
+Button(b -> b.text("Tap me")
+        .onClick(v -> Toast.makeText(this, "Tapped", Toast.LENGTH_SHORT).show()));
 ```
 
 ---
 
 ## Reaching the native widget
 
-When you need a native method, use `ref()`:
+`ref()` escapes at any time:
 
 ```java
-root.view(text(tv -> {
-    tv.text("Rounded background")
-      .paddingDp(12);
+Text(tv -> {
+    tv.text("Rounded background").paddingDp(12);
 
     GradientDrawable bg = new GradientDrawable();
     bg.setColor(0xFFE8F0FE);
     bg.setCornerRadius(tv.dp2px(12)); // dp to px
 
-    tv.ref().setBackground(bg);       // the raw View
-}));
+    tv.ref().setBackground(bg);       // native TextView
+});
 ```
 
 ---
 
-## Using an existing instance
+## Layout params
 
-If the widget is already constructed, just hand it over:
-
-```java
-TextView title = new TextView(this);
-title.setText("An existing TextView");
-
-setContentView(build(linear(root -> {
-    root.view(title);
-})));
-```
-
-Or pass only the `Class` and let the framework create it:
+`weight` is not a widget property; it belongs to the container's layout params. Two ways:
 
 ```java
-setContentView(build(linear(root -> {
-    root.view(TextView.class);
-})));
+// via params
+row.add(Text(tv -> tv.text("1f")),
+        new LinearLayout.LayoutParams(0, -2, 1f));
+
+// after mounting, naming the child
+row.add(child);
+row.weight(child.ref(), 2f);
+
+// weight sum
+row.weightSum(3f);
 ```
 
-> Both forms give the configurator generic properties only (size, margins, background, listeners…). For widget-specific properties use `text(...)`, `linear(...)` and friends.
+The width must be 0 — `weight` distributes the remaining space. When `weightSum` exceeds the sum of weights, the surplus is left empty.
+
+---
+
+## Custom components
+
+Adding a widget takes three steps and touches no existing code:
+
+```java
+// 1. the reference class holds its own properties
+public class RefChip<V extends Chip, T extends RefChip<V, T>>
+        extends RefView<V, T> {
+
+    public RefChip(V ref) { super(ref); }
+
+    public T chipText(CharSequence text) {
+        ref().setText(text);
+        return me();
+    }
+}
+```
+
+```java
+// 2. the factory interface: three overloads
+public interface HChip extends CtxProvider {
+
+    default Component<Chip, RefChip<Chip, ?>> Chip(
+            Method<RefChip<Chip, ?>> md) {
+        return Chip(new Chip(ctx()), md);
+    }
+
+    default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
+            Class<T> clazz, Method<RefChip<T, ?>> md) {
+        return Chip(HUtils.create(ctx(), clazz), md);
+    }
+
+    default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
+            T view, Method<RefChip<T, ?>> md) {
+        return new Component<>(new RefChip<>(view), md);
+    }
+}
+```
+
+```java
+// 3. plug it into a category interface
+public interface TextComponent extends
+        RefText.HText, RefButton.HButton, HChip {
+}
+```
 
 ---
 
 ## Full example
 
-A scrollable page:
+A scrollable page covering all four categories:
 
 ```java
 public class MainActivity extends AppCompatActivity implements HDSL {
@@ -271,55 +284,44 @@ public class MainActivity extends AppCompatActivity implements HDSL {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
 
-        setContentView(build(scroll(root -> {
-            root.fillViewport();
+        setContentView(Scroll(root -> {
+            root.size(-1, -1).fill();
 
-            root.layout(linear(page -> {
-                page.vertical()
-                    .paddingDp(24);
+            root.add(Linear(page -> {
+                page.vertical().paddingDp(24);
 
-                page.view(text(tv -> {
-                    tv.text("My page")
-                      .textSizeDp(28)
-                      .textColor(0xFF1A1C1E);
+                page.add(Text(tv -> tv.text("My page")
+                        .textSizeDp(28)
+                        .textColor(0xFF1A1C1E)));
+
+                page.add(Edit(e -> e.hint("Type something")
+                        .marginTopDp(12)));
+
+                page.add(Linear(row -> {
+                    row.horizontal().marginTopDp(12);
+                    row.add(Text(tv -> tv.text("left")),
+                            new LinearLayout.LayoutParams(0, -2, 1f));
+                    row.add(Text(tv -> tv.text("right")),
+                            new LinearLayout.LayoutParams(0, -2, 2f));
                 }));
 
-                page.view(text(tv -> {
-                    tv.text("Body text goes here.")
-                      .textSizeDp(16)
-                      .marginTopDp(8)
-                      .textColor(0xFF44474E);
-                }));
+                page.add(Progress(p -> p.max(100)
+                        .progress(40).marginTopDp(12)));
 
-                page.layout(frame(card -> {
-                    card.paddingDp(16)
+                page.add(Button(b -> b.text("Submit")
+                        .allCaps(false)
                         .marginTopDp(16)
-                        .backgroundColor(0xFFE8F0FE);
-
-                    card.view(text(tv -> {
-                        tv.text("Card content")
-                          .textSizeDp(16);
-                    }));
-                }));
-
-                page.view(text(button -> {
-                    button.text("Button")
-                          .textSizeDp(16)
-                          .paddingDp(12, 8, 12, 8)
-                          .marginTopDp(16)
-                          .textColor(0xFFFFFFFF)
-                          .backgroundColor(0xFF3D5A80)
-                          .onClick(v -> Toast.makeText(this, "Tapped", Toast.LENGTH_SHORT).show());
-                }));
+                        .onClick(v -> Toast.makeText(this,
+                                "Tapped", Toast.LENGTH_SHORT).show())));
             }));
-        })));
+        }).get());
     }
 }
 ```
 
 ---
 
-> Were it not for those typical statically-scanning IDEs, the generics could be written all the more elegantly.
+> If it weren't for those typical static-scanning IDEs, generics could have been written far more elegantly.
 
 ---
 
@@ -329,10 +331,10 @@ MIT License
 
 ## Contact
 
-- Author: Ah Heng
+- Author: Aheng
 - Email: kkaheng163@163.com
 - GitHub: https://github.com/kkaHeng
 
 ---
 
-God declared the road ends here, yet life finds a way.
+God said there is no road ahead; life finds its own way.
