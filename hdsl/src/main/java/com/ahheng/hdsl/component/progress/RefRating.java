@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.progress;
 
+import android.util.AttributeSet;
 import android.widget.RatingBar;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -59,7 +60,22 @@ public class RefRating<V extends RatingBar, T extends RefRating<V, T>>
 
         // 给定类型创建评分条并配置
         default <T extends RatingBar> Component<T, RefRating<T, ?>> Rating(Class<T> clazz, Method<RefRating<T,?>> md) {
-            return Rating(HUtils.create(ctx(), clazz), md);
+            return Rating(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建评分条并配置(+attrs)
+        default <T extends RatingBar> Component<T, RefRating<T, ?>> Rating(Class<T> clazz, AttributeSet attrs, Method<RefRating<T,?>> md) {
+            return Rating(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建评分条并配置(+attrs,+defStyleAttr)
+        default <T extends RatingBar> Component<T, RefRating<T, ?>> Rating(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefRating<T,?>> md) {
+            return Rating(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建评分条并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends RatingBar> Component<T, RefRating<T, ?>> Rating(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefRating<T,?>> md) {
+            return Rating(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定评分条并配置

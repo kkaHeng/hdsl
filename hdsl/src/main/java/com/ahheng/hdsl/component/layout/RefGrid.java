@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.layout;
 
+import android.util.AttributeSet;
 import android.widget.GridLayout;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -70,7 +71,22 @@ public class RefGrid<V extends GridLayout, T extends RefGrid<V, T>>
 
         // 给定类型创建网格布局并配置
         default <T extends GridLayout> Component<T, RefGrid<T, ?>> Grid(Class<T> clazz, Method<RefGrid<T,?>> md) {
-            return Grid(HUtils.create(ctx(), clazz), md);
+            return Grid(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建网格布局并配置(+attrs)
+        default <T extends GridLayout> Component<T, RefGrid<T, ?>> Grid(Class<T> clazz, AttributeSet attrs, Method<RefGrid<T,?>> md) {
+            return Grid(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建网格布局并配置(+attrs,+defStyleAttr)
+        default <T extends GridLayout> Component<T, RefGrid<T, ?>> Grid(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefGrid<T,?>> md) {
+            return Grid(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建网格布局并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends GridLayout> Component<T, RefGrid<T, ?>> Grid(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefGrid<T,?>> md) {
+            return Grid(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定网格布局并配置

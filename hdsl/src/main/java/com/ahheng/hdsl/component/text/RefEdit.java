@@ -2,6 +2,7 @@ package com.ahheng.hdsl.component.text;
 
 import android.text.InputFilter;
 import android.text.method.DigitsKeyListener;
+import android.util.AttributeSet;
 import android.widget.EditText;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -67,7 +68,22 @@ public class RefEdit<V extends EditText, T extends RefEdit<V, T>>
 
         // 给定类型创建输入框并配置
         default <T extends EditText> Component<T, RefEdit<T, ?>> Edit(Class<T> clazz, Method<RefEdit<T,?>> md) {
-            return Edit(HUtils.create(ctx(), clazz), md);
+            return Edit(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建输入框并配置(+attrs)
+        default <T extends EditText> Component<T, RefEdit<T, ?>> Edit(Class<T> clazz, AttributeSet attrs, Method<RefEdit<T,?>> md) {
+            return Edit(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建输入框并配置(+attrs,+defStyleAttr)
+        default <T extends EditText> Component<T, RefEdit<T, ?>> Edit(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefEdit<T,?>> md) {
+            return Edit(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建输入框并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends EditText> Component<T, RefEdit<T, ?>> Edit(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefEdit<T,?>> md) {
+            return Edit(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定输入框并配置

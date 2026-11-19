@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.text;
 
+import android.util.AttributeSet;
 import android.widget.Button;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -34,7 +35,22 @@ public class RefButton <V extends Button, T extends RefButton<V, T>> extends Ref
 
         // 给定类型创建文本框并配置
         default <T extends Button> Component<T, RefButton<T, ?>> Button(Class<T> clazz, Method<RefButton<T,?>> md) {
-            return Button(HUtils.create(ctx(), clazz), md);
+            return Button(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建按钮并配置(+attrs)
+        default <T extends Button> Component<T, RefButton<T, ?>> Button(Class<T> clazz, AttributeSet attrs, Method<RefButton<T,?>> md) {
+            return Button(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建按钮并配置(+attrs,+defStyleAttr)
+        default <T extends Button> Component<T, RefButton<T, ?>> Button(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefButton<T,?>> md) {
+            return Button(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建按钮并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends Button> Component<T, RefButton<T, ?>> Button(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefButton<T,?>> md) {
+            return Button(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定文本框并配置

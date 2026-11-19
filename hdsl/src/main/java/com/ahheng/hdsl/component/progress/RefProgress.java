@@ -2,6 +2,7 @@ package com.ahheng.hdsl.component.progress;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.util.AttributeSet;
 import android.widget.ProgressBar;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -111,7 +112,22 @@ public class RefProgress<V extends ProgressBar, T extends RefProgress<V, T>>
 
         // 给定类型创建进度条并配置
         default <T extends ProgressBar> Component<T, RefProgress<T, ?>> Progress(Class<T> clazz, Method<RefProgress<T,?>> md) {
-            return Progress(HUtils.create(ctx(), clazz), md);
+            return Progress(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建进度条并配置(+attrs)
+        default <T extends ProgressBar> Component<T, RefProgress<T, ?>> Progress(Class<T> clazz, AttributeSet attrs, Method<RefProgress<T,?>> md) {
+            return Progress(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建进度条并配置(+attrs,+defStyleAttr)
+        default <T extends ProgressBar> Component<T, RefProgress<T, ?>> Progress(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefProgress<T,?>> md) {
+            return Progress(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建进度条并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends ProgressBar> Component<T, RefProgress<T, ?>> Progress(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefProgress<T,?>> md) {
+            return Progress(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定进度条并配置

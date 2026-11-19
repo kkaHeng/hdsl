@@ -3,6 +3,7 @@ package com.ahheng.hdsl.component.text;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.text.TextUtils;
+import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.widget.TextView;
 
@@ -185,14 +186,29 @@ public class RefText <V extends TextView, T extends RefText<V, T>> extends RefVi
             return Text(new TextView(ctx()), md);
         }
 
-        // 给定类型创建文本框并配置
-        default <T extends TextView> Component<T, RefText<T, ?>> Text(Class<T> clazz, Method<RefText<T,?>> md) {
-            return Text(HUtils.create(ctx(), clazz), md);
-        }
-
         // 给定文本框并配置
         default <T extends TextView> Component<T, RefText<T, ?>> Text(T view, Method<RefText<T, ?>> md) {
             return new Component<>(new RefText<>(view), md);
+        }
+
+        // 给定类型创建文本框并配置
+        default <T extends TextView> Component<T, RefText<T, ?>> Text(Class<T> clazz, Method<RefText<T,?>> md) {
+            return Text(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建文本框并配置(+attrs)
+        default <T extends TextView> Component<T, RefText<T, ?>> Text(Class<T> clazz, AttributeSet attrs, Method<RefText<T,?>> md) {
+            return Text(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建文本框并配置(+attrs,+defStyleAttr)
+        default <T extends TextView> Component<T, RefText<T, ?>> Text(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefText<T,?>> md) {
+            return Text(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建文本框并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends TextView> Component<T, RefText<T, ?>> Text(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefText<T,?>> md) {
+            return Text(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
     }

@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.layout;
 
+import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -50,7 +51,22 @@ public class RefFrame<V extends FrameLayout, T extends RefFrame<V, T>>
 
         // 给定类型创建帧布局并配置
         default <T extends FrameLayout> Component<T, RefFrame<T, ?>> Frame(Class<T> clazz, Method<RefFrame<T,?>> md) {
-            return Frame(HUtils.create(ctx(), clazz), md);
+            return Frame(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建帧布局并配置(+attrs)
+        default <T extends FrameLayout> Component<T, RefFrame<T, ?>> Frame(Class<T> clazz, AttributeSet attrs, Method<RefFrame<T,?>> md) {
+            return Frame(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建帧布局并配置(+attrs,+defStyleAttr)
+        default <T extends FrameLayout> Component<T, RefFrame<T, ?>> Frame(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefFrame<T,?>> md) {
+            return Frame(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建帧布局并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends FrameLayout> Component<T, RefFrame<T, ?>> Frame(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefFrame<T,?>> md) {
+            return Frame(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定帧布局并配置

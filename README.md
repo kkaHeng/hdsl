@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.11.1'
+    implementation 'com.github.kkaHeng:hdsl:26.11.2'
 }
 ```
 
@@ -47,7 +47,7 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.11.1"
+hdsl = "26.11.2"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
@@ -106,7 +106,7 @@ add(Text(Button.class, b -> ...));         // Class：反射创建
 add(Text(new TextView(this), tv -> ...));  // 实例：只做配置
 ```
 
-框架创建时先试 `(Context, AttributeSet)`，再退到 `(Context)`。
+框架创建时依次尝试 `(Context, AttributeSet, int, int)`、`(Context, AttributeSet, int)`、`(Context, AttributeSet)`、`(Context)`，参数越完整越先试。
 
 ---
 
@@ -258,7 +258,7 @@ public interface HChip extends CtxProvider {
 
     default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
             Class<T> clazz, Method<RefChip<T, ?>> md) {
-        return Chip(HUtils.create(ctx(), clazz), md);
+        return Chip(HUtils.create(clazz, ctx()), md);
     }
 
     default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
@@ -274,6 +274,8 @@ public interface TextComponent extends
         RefText.HText, RefButton.HButton, HChip {
 }
 ```
+
+带 `AttributeSet` / `defStyleAttr` / `defStyleRes` 的重载同理，需要按 XML 属性构造时用。
 
 ---
 

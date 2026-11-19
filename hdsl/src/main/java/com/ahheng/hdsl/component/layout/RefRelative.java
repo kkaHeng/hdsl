@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.layout;
 
+import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
@@ -41,7 +42,22 @@ public class RefRelative<V extends RelativeLayout, T extends RefRelative<V, T>>
 
         // 给定类型创建相对布局并配置
         default <T extends RelativeLayout> Component<T, RefRelative<T, ?>> Relative(Class<T> clazz, Method<RefRelative<T,?>> md) {
-            return Relative(HUtils.create(ctx(), clazz), md);
+            return Relative(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建相对布局并配置(+attrs)
+        default <T extends RelativeLayout> Component<T, RefRelative<T, ?>> Relative(Class<T> clazz, AttributeSet attrs, Method<RefRelative<T,?>> md) {
+            return Relative(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建相对布局并配置(+attrs,+defStyleAttr)
+        default <T extends RelativeLayout> Component<T, RefRelative<T, ?>> Relative(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefRelative<T,?>> md) {
+            return Relative(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建相对布局并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends RelativeLayout> Component<T, RefRelative<T, ?>> Relative(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefRelative<T,?>> md) {
+            return Relative(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定相对布局并配置

@@ -2,6 +2,7 @@ package com.ahheng.hdsl.component.image;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.util.AttributeSet;
 import android.widget.ImageView;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -106,7 +107,22 @@ public class RefImage<V extends ImageView, T extends RefImage<V, T>>
 
         // 给定类型创建图片并配置
         default <T extends ImageView> Component<T, RefImage<T, ?>> Image(Class<T> clazz, Method<RefImage<T,?>> md) {
-            return Image(HUtils.create(ctx(), clazz), md);
+            return Image(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建图片并配置(+attrs)
+        default <T extends ImageView> Component<T, RefImage<T, ?>> Image(Class<T> clazz, AttributeSet attrs, Method<RefImage<T,?>> md) {
+            return Image(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建图片并配置(+attrs,+defStyleAttr)
+        default <T extends ImageView> Component<T, RefImage<T, ?>> Image(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefImage<T,?>> md) {
+            return Image(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建图片并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends ImageView> Component<T, RefImage<T, ?>> Image(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefImage<T,?>> md) {
+            return Image(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定图片并配置

@@ -41,13 +41,13 @@ public interface AddViewSizeAction <V extends ViewGroup, T extends AddViewSizeAc
 
     // 创建添加一个控件
     default T view(Class<? extends View> clazz, int width, int height) {
-        return view(HUtils.create(ctx(), clazz), width, height);
+        return view(HUtils.create(clazz, ctx()), width, height);
     }
 
     // 创建添加一个控件，并且配置属性
     default <R extends View> T view(Class<R> clazz, int width, int height, Method<RefView<R, ?>> method) {
         Objects.requireNonNull(method, "无法执行空气");
-        return view(HUtils.create(ctx(), clazz), width, height, method);
+        return view(HUtils.create(clazz, ctx()), width, height, method);
     }
 
     // 添加一个布局
@@ -67,13 +67,13 @@ public interface AddViewSizeAction <V extends ViewGroup, T extends AddViewSizeAc
 
     // 创建添加一个布局
     default T layout(Class<? extends ViewGroup> clazz, int width, int height) {
-        return layout(HUtils.create(ctx(), clazz), width, height);
+        return layout(HUtils.create(clazz, ctx()), width, height);
     }
 
     // 创建添加一个布局，并且配置属性
     default <R extends ViewGroup> T layout(Class<R> clazz, int width, int height, Method<RefLayout<R, ?>> method) {
         Objects.requireNonNull(method, "无法执行空气");
-        return layout(HUtils.create(ctx(), clazz), width, height, method);
+        return layout(HUtils.create(clazz, ctx()), width, height, method);
     }
 
     // 添加一个组件并配置属性

@@ -2,6 +2,7 @@ package com.ahheng.hdsl.component.text;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.util.AttributeSet;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.RadioButton;
@@ -74,7 +75,22 @@ public class RefCheck<V extends CompoundButton, T extends RefCheck<V, T>>
 
         // 给定类型创建勾选框并配置
         default <T extends CompoundButton> Component<T, RefCheck<T, ?>> Check(Class<T> clazz, Method<RefCheck<T,?>> md) {
-            return Check(HUtils.create(ctx(), clazz), md);
+            return Check(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建勾选框并配置(+attrs)
+        default <T extends CompoundButton> Component<T, RefCheck<T, ?>> Check(Class<T> clazz, AttributeSet attrs, Method<RefCheck<T,?>> md) {
+            return Check(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建勾选框并配置(+attrs,+defStyleAttr)
+        default <T extends CompoundButton> Component<T, RefCheck<T, ?>> Check(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefCheck<T,?>> md) {
+            return Check(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建勾选框并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends CompoundButton> Component<T, RefCheck<T, ?>> Check(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefCheck<T,?>> md) {
+            return Check(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定勾选框并配置
@@ -89,7 +105,22 @@ public class RefCheck<V extends CompoundButton, T extends RefCheck<V, T>>
 
         // 给定类型创建单选框并配置
         default <T extends RadioButton> Component<T, RefCheck<T, ?>> Radio(Class<T> clazz, Method<RefCheck<T,?>> md) {
-            return Radio(HUtils.create(ctx(), clazz), md);
+            return Radio(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建单选框并配置(+attrs)
+        default <T extends RadioButton> Component<T, RefCheck<T, ?>> Radio(Class<T> clazz, AttributeSet attrs, Method<RefCheck<T,?>> md) {
+            return Radio(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建单选框并配置(+attrs,+defStyleAttr)
+        default <T extends RadioButton> Component<T, RefCheck<T, ?>> Radio(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefCheck<T,?>> md) {
+            return Radio(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建单选框并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends RadioButton> Component<T, RefCheck<T, ?>> Radio(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefCheck<T,?>> md) {
+            return Radio(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定单选框并配置

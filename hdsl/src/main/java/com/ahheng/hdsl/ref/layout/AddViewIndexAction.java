@@ -41,13 +41,13 @@ public interface AddViewIndexAction <V extends ViewGroup, T extends AddViewIndex
 
     // 创建添加一个控件
     default T view(Class<? extends View> clazz, int index) {
-        return view(HUtils.create(ctx(), clazz), index);
+        return view(HUtils.create(clazz, ctx()), index);
     }
 
     // 创建添加一个控件，并且配置属性
     default <R extends View> T view(Class<R> clazz, int index, Method<RefView<R, ?>> method) {
         Objects.requireNonNull(method, "无法执行空气");
-        return view(HUtils.create(ctx(), clazz), index, method);
+        return view(HUtils.create(clazz, ctx()), index, method);
     }
 
     // 添加一个布局
@@ -67,13 +67,13 @@ public interface AddViewIndexAction <V extends ViewGroup, T extends AddViewIndex
 
     // 创建添加一个布局
     default T layout(Class<? extends ViewGroup> clazz, int index) {
-        return layout(HUtils.create(ctx(), clazz), index);
+        return layout(HUtils.create(clazz, ctx()), index);
     }
 
     // 创建添加一个布局，并且配置属性
     default <R extends ViewGroup> T layout(Class<R> clazz, int index, Method<RefLayout<R, ?>> method) {
         Objects.requireNonNull(method, "无法执行空气");
-        return layout(HUtils.create(ctx(), clazz), index, method);
+        return layout(HUtils.create(clazz, ctx()), index, method);
     }
 
     // 添加一个组件并配置属性

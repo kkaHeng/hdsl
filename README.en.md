@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.11.1'
+    implementation 'com.github.kkaHeng:hdsl:26.11.2'
 }
 ```
 
@@ -45,7 +45,7 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.11.1"
+hdsl = "26.11.2"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
@@ -102,7 +102,7 @@ add(Text(Button.class, b -> ...));         // Class: reflection
 add(Text(new TextView(this), tv -> ...));  // instance: configure only
 ```
 
-When creating, the framework tries `(Context, AttributeSet)` first, then falls back to `(Context)`.
+When creating, the framework tries `(Context, AttributeSet, int, int)`, `(Context, AttributeSet, int)`, `(Context, AttributeSet)`, then `(Context)` — most complete constructor first.
 
 ---
 
@@ -254,7 +254,7 @@ public interface HChip extends CtxProvider {
 
     default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
             Class<T> clazz, Method<RefChip<T, ?>> md) {
-        return Chip(HUtils.create(ctx(), clazz), md);
+        return Chip(HUtils.create(clazz, ctx()), md);
     }
 
     default <T extends Chip> Component<T, RefChip<T, ?>> Chip(
@@ -270,6 +270,8 @@ public interface TextComponent extends
         RefText.HText, RefButton.HButton, HChip {
 }
 ```
+
+The same applies to the `AttributeSet` / `defStyleAttr` / `defStyleRes` overloads, used when constructing from XML attributes.
 
 ---
 

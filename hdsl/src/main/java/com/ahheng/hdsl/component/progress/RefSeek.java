@@ -2,6 +2,7 @@ package com.ahheng.hdsl.component.progress;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.util.AttributeSet;
 import android.widget.SeekBar;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -54,7 +55,22 @@ public class RefSeek<V extends SeekBar, T extends RefSeek<V, T>>
 
         // 给定类型创建拖动条并配置
         default <T extends SeekBar> Component<T, RefSeek<T, ?>> Seek(Class<T> clazz, Method<RefSeek<T,?>> md) {
-            return Seek(HUtils.create(ctx(), clazz), md);
+            return Seek(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建拖动条并配置(+attrs)
+        default <T extends SeekBar> Component<T, RefSeek<T, ?>> Seek(Class<T> clazz, AttributeSet attrs, Method<RefSeek<T,?>> md) {
+            return Seek(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建拖动条并配置(+attrs,+defStyleAttr)
+        default <T extends SeekBar> Component<T, RefSeek<T, ?>> Seek(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefSeek<T,?>> md) {
+            return Seek(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建拖动条并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends SeekBar> Component<T, RefSeek<T, ?>> Seek(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefSeek<T,?>> md) {
+            return Seek(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定拖动条并配置

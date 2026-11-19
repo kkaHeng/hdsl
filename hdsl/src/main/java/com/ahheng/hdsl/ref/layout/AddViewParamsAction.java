@@ -41,13 +41,13 @@ public interface AddViewParamsAction <V extends ViewGroup, T extends AddViewPara
 
     // 创建添加一个控件
     default T view(Class<? extends View> clazz, ViewGroup.LayoutParams params) {
-        return view(HUtils.create(ctx(), clazz), params);
+        return view(HUtils.create(clazz, ctx()), params);
     }
 
     // 创建添加一个控件，并且配置属性
     default <R extends View> T view(Class<R> clazz, ViewGroup.LayoutParams params, Method<RefView<R, ?>> method) {
         Objects.requireNonNull(method, "无法执行空气");
-        return view(HUtils.create(ctx(), clazz), params, method);
+        return view(HUtils.create(clazz, ctx()), params, method);
     }
 
     // 添加一个布局
@@ -67,13 +67,13 @@ public interface AddViewParamsAction <V extends ViewGroup, T extends AddViewPara
 
     // 创建添加一个布局
     default T layout(Class<? extends ViewGroup> clazz, ViewGroup.LayoutParams params) {
-        return layout(HUtils.create(ctx(), clazz), params);
+        return layout(HUtils.create(clazz, ctx()), params);
     }
 
     // 创建添加一个布局，并且配置属性
     default <R extends ViewGroup> T layout(Class<R> clazz, ViewGroup.LayoutParams params, Method<RefLayout<R, ?>> method) {
         Objects.requireNonNull(method, "无法执行空气");
-        return layout(HUtils.create(ctx(), clazz), params, method);
+        return layout(HUtils.create(clazz, ctx()), params, method);
     }
 
     // 添加一个组件并配置属性

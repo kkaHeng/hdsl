@@ -1,6 +1,7 @@
 package com.ahheng.hdsl.component.text;
 
 import android.content.res.ColorStateList;
+import android.util.AttributeSet;
 import android.widget.Switch;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -80,7 +81,22 @@ public class RefSwitch<V extends Switch, T extends RefSwitch<V, T>>
 
         // 给定类型创建开关并配置
         default <T extends Switch> Component<T, RefSwitch<T, ?>> Switch(Class<T> clazz, Method<RefSwitch<T,?>> md) {
-            return Switch(HUtils.create(ctx(), clazz), md);
+            return Switch(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建开关并配置(+attrs)
+        default <T extends Switch> Component<T, RefSwitch<T, ?>> Switch(Class<T> clazz, AttributeSet attrs, Method<RefSwitch<T,?>> md) {
+            return Switch(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建开关并配置(+attrs,+defStyleAttr)
+        default <T extends Switch> Component<T, RefSwitch<T, ?>> Switch(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefSwitch<T,?>> md) {
+            return Switch(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建开关并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends Switch> Component<T, RefSwitch<T, ?>> Switch(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefSwitch<T,?>> md) {
+            return Switch(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定开关并配置

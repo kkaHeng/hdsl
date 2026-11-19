@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.layout;
 
+import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -80,7 +81,22 @@ public class RefLinear <V extends LinearLayout, T extends RefLinear<V, T>>
 
         // 给定类型创建线性布局并配置
         default <T extends LinearLayout> Component<T, RefLinear<T, ?>> Linear(Class<T> clazz, Method<RefLinear<T,?>> md) {
-            return Linear(HUtils.create(ctx(), clazz), md);
+            return Linear(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建线性布局并配置(+attrs)
+        default <T extends LinearLayout> Component<T, RefLinear<T, ?>> Linear(Class<T> clazz, AttributeSet attrs, Method<RefLinear<T,?>> md) {
+            return Linear(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建线性布局并配置(+attrs,+defStyleAttr)
+        default <T extends LinearLayout> Component<T, RefLinear<T, ?>> Linear(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefLinear<T,?>> md) {
+            return Linear(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建线性布局并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends LinearLayout> Component<T, RefLinear<T, ?>> Linear(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefLinear<T,?>> md) {
+            return Linear(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定线性布局并配置

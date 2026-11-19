@@ -12,13 +12,30 @@ public class HUtils {
 
     // 参数类型
     private final static Class<?>[][] paramTypes = {
+        {Context.class, AttributeSet.class, int.class, int.class},
+        {Context.class, AttributeSet.class, int.class},
         {Context.class, AttributeSet.class},
         {Context.class}
     };
 
     // 创建 View
+    public static <T extends View> T create(Class<T> clazz, Context ctx) {
+        return create(clazz, ctx, null, 0, 0);
+    }
+
+    // 创建 View
+    public static <T extends View> T create(Class<T> clazz, Context ctx, AttributeSet attrs) {
+        return create(clazz, ctx, attrs, 0, 0);
+    }
+
+    // 创建 View
+    public static <T extends View> T create(Class<T> clazz, Context ctx, AttributeSet attrs, int defStyleAttr) {
+        return create(clazz, ctx, attrs, defStyleAttr, 0);
+    }
+
+    // 创建 View
     @SuppressWarnings("unchecked")
-    public static <T extends View> T create(Context ctx, Class<T> clazz) {
+    public static <T extends View> T create(Class<T> clazz, Context ctx, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         if (ctx == null) {
             throw new IllegalArgumentException("无法利用空气创建组件");
         }
@@ -27,14 +44,19 @@ public class HUtils {
         }
 
         // 按优先级尝试 View 常见的构造函数：
-        // (Context, AttributeSet)
-        // (Context)
         Object[][] args = {
-            {ctx, null},
+            {ctx, attrs, defStyleAttr, defStyleRes},
+            {ctx, attrs, defStyleAttr},
+            {ctx, attrs},
             {ctx}
         };
         NoSuchMethodException lastNotFound = null;
-        for (int i = 0; i < paramTypes.length; i++) {
+        // 给的参数越完整，起点越靠前：只有 defStyleRes 也会用到四参构造
+        int i = 0;
+        if (defStyleRes == 0) {
+            i = defStyleAttr == 0 ? 2 : 1;
+        }
+        for (; i < paramTypes.length; i++) {
             try {
                 Constructor<T> ctor = (Constructor<T>) findConstructor(clazz, paramTypes[i]);
                 return ctor.newInstance(args[i]);

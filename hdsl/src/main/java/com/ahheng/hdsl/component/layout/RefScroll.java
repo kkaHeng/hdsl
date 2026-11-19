@@ -1,5 +1,6 @@
 package com.ahheng.hdsl.component.layout;
 
+import android.util.AttributeSet;
 import android.widget.ScrollView;
 
 import com.ahheng.hdsl.CtxProvider;
@@ -46,7 +47,22 @@ public class RefScroll<V extends ScrollView, T extends RefScroll<V, T>>
 
         // 给定类型创建滚动布局并配置
         default <T extends ScrollView> Component<T, RefScroll<T, ?>> Scroll(Class<T> clazz, Method<RefScroll<T,?>> md) {
-            return Scroll(HUtils.create(ctx(), clazz), md);
+            return Scroll(HUtils.create(clazz, ctx()), md);
+        }
+
+        // 给定类型创建滚动布局并配置(+attrs)
+        default <T extends ScrollView> Component<T, RefScroll<T, ?>> Scroll(Class<T> clazz, AttributeSet attrs, Method<RefScroll<T,?>> md) {
+            return Scroll(HUtils.create(clazz, ctx(), attrs), md);
+        }
+
+        // 给定类型创建滚动布局并配置(+attrs,+defStyleAttr)
+        default <T extends ScrollView> Component<T, RefScroll<T, ?>> Scroll(Class<T> clazz, AttributeSet attrs, int defStyleAttr, Method<RefScroll<T,?>> md) {
+            return Scroll(HUtils.create(clazz, ctx(), attrs, defStyleAttr), md);
+        }
+
+        // 给定类型创建滚动布局并配置(+attrs,+defStyleAttr,+defStyleRes)
+        default <T extends ScrollView> Component<T, RefScroll<T, ?>> Scroll(Class<T> clazz, AttributeSet attrs, int defStyleAttr, int defStyleRes, Method<RefScroll<T,?>> md) {
+            return Scroll(HUtils.create(clazz, ctx(), attrs, defStyleAttr, defStyleRes), md);
         }
 
         // 给定滚动布局并配置
