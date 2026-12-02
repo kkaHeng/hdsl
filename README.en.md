@@ -37,7 +37,13 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.11.2'
+    implementation 'com.github.kkaHeng:hdsl:26.12.1'
+
+    // Add for AppCompat widgets
+    implementation 'com.github.kkaHeng:hdsl-appcompat:26.12.1'
+
+    // Add for Material widgets (depends on the two above)
+    implementation 'com.github.kkaHeng:hdsl-material:26.12.1'
 }
 ```
 
@@ -45,7 +51,7 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.11.2"
+hdsl = "26.12.1"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }

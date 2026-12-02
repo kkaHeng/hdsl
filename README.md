@@ -37,9 +37,17 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.11.2'
+    implementation 'com.github.kkaHeng:hdsl:26.12.1'
+
+    // 需要 AppCompat 控件时加
+    implementation 'com.github.kkaHeng:hdsl-appcompat:26.12.1'
+
+    // 需要 Material 控件时加（已包含上面两个）
+    implementation 'com.github.kkaHeng:hdsl-material:26.12.1'
 }
 ```
+
+三个包按需引入，`hdsl-material` 依赖前两个，单独引入即可。
 
 **方式二**：用版本目录（`gradle/libs.versions.toml`），与方式一二选一。
 
@@ -47,10 +55,12 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.11.2"
+hdsl = "26.12.1"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
+hdsl-appcompat = { group = "com.github.kkaHeng", name = "hdsl-appcompat", version.ref = "hdsl" }
+hdsl-material = { group = "com.github.kkaHeng", name = "hdsl-material", version.ref = "hdsl" }
 ```
 
 再在模块的 `build.gradle` 里引用：

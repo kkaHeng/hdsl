@@ -38,7 +38,7 @@ afterEvaluate {
                 from components.release
                 groupId = 'com.github.kkaHeng'
                 artifactId = 'hdsl-appcompat'
-                version = project.findProperty('version.name') ?: '26.11.2'
+                version = project.findProperty('version.name') ?: '26.12.1'
             }
         }
     }

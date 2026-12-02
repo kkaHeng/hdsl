@@ -1,6 +1,8 @@
-before_install:
-  - sdk install java 17.0.14-amzn
-  - sdk use java 17.0.14-amzn
+# JitPack 构建配置
+# 只发布三个库模块，跳过 app，否则 JitPack 会尝试构建 Demo 并失败
+
+jdk:
+  - openjdk17
 
 install:
-  - ./gradlew :hdsl:assembleRelease :hdsl:publishToMavenLocal
+  - ./gradlew :hdsl:publishReleasePublicationToMavenLocal :hdsl-appcompat:publishReleasePublicationToMavenLocal :hdsl-material:publishReleasePublicationToMavenLocal
