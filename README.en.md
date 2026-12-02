@@ -33,29 +33,46 @@ dependencyResolutionManagement {
 
 ### 2. Add the dependency
 
-**Option one**: write the coordinate directly in the module's `build.gradle`:
+**Option one**: pick the modules you need in the module's `build.gradle`:
+
+```gradle
+dependencies {
+    // Core widgets
+    implementation 'com.github.kkaHeng.hdsl:hdsl:26.12.1'
+
+    // Add for AppCompat widgets
+    implementation 'com.github.kkaHeng.hdsl:hdsl-appcompat:26.12.1'
+
+    // Add for Material widgets (pulls in the two above)
+    implementation 'com.github.kkaHeng.hdsl:hdsl-material:26.12.1'
+}
+```
+
+> `com.github.kkaHeng.hdsl` is how JitPack derives coordinates for multi-module repos: `com.github.User.Repo:Module`. Dependencies are one-way, so `hdsl-material` alone brings in the other two.
+
+**Option two**: pull everything at once with the shorter coordinate:
 
 ```gradle
 dependencies {
     implementation 'com.github.kkaHeng:hdsl:26.12.1'
-
-    // Add for AppCompat widgets
-    implementation 'com.github.kkaHeng:hdsl-appcompat:26.12.1'
-
-    // Add for Material widgets (depends on the two above)
-    implementation 'com.github.kkaHeng:hdsl-material:26.12.1'
 }
 ```
 
-**Option two**: use a version catalog (`gradle/libs.versions.toml`). Pick one, not both.
+This is the aggregate artifact JitPack generates. It holds no code, it only depends on all three modules. Less to type, but you cannot pick modules and both AppCompat and Material get pulled in.
+
+**Option three**: use a version catalog (`gradle/libs.versions.toml`). Pick one, not both.
 
 ```toml
 [versions]
 hdsl = "26.12.1"
 
 [libraries]
-hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
+hdsl = { group = "com.github.kkaHeng.hdsl", name = "hdsl", version.ref = "hdsl" }
+hdsl-appcompat = { group = "com.github.kkaHeng.hdsl", name = "hdsl-appcompat", version.ref = "hdsl" }
+hdsl-material = { group = "com.github.kkaHeng.hdsl", name = "hdsl-material", version.ref = "hdsl" }
 ```
+
+> Swap the group to `com.github.kkaHeng` if you want the aggregate artifact.
 
 ```gradle
 dependencies {

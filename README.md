@@ -33,23 +33,34 @@ dependencyResolutionManagement {
 
 ### 2. 添加依赖
 
-**方式一**：直接写坐标，加在模块的 `build.gradle`：
+**方式一**：分模块引入，按需添加，加在模块的 `build.gradle`：
+
+```gradle
+dependencies {
+    // 基础控件
+    implementation 'com.github.kkaHeng.hdsl:hdsl:26.12.1'
+
+    // 需要 AppCompat 控件时加
+    implementation 'com.github.kkaHeng.hdsl:hdsl-appcompat:26.12.1'
+
+    // 需要 Material 控件时加（已包含前两个，可单独引入）
+    implementation 'com.github.kkaHeng.hdsl:hdsl-material:26.12.1'
+}
+```
+
+> 坐标里的 `com.github.kkaHeng.hdsl` 是 JitPack 对多模块仓库的固定派生规则：`com.github.用户名.仓库名:模块名`。模块之间是单向依赖，只引入 `hdsl-material` 会自动带上另外两个。
+
+**方式二**：一次引入全部，坐标更短：
 
 ```gradle
 dependencies {
     implementation 'com.github.kkaHeng:hdsl:26.12.1'
-
-    // 需要 AppCompat 控件时加
-    implementation 'com.github.kkaHeng:hdsl-appcompat:26.12.1'
-
-    // 需要 Material 控件时加（已包含上面两个）
-    implementation 'com.github.kkaHeng:hdsl-material:26.12.1'
 }
 ```
 
-三个包按需引入，`hdsl-material` 依赖前两个，单独引入即可。
+这是 JitPack 自动生成的聚合包，本身不含代码，只把三个模块作为依赖带进来。省事，但无法单独挑选模块，也会同时引入 AppCompat 与 Material 的依赖。
 
-**方式二**：用版本目录（`gradle/libs.versions.toml`），与方式一二选一。
+**方式三**：用版本目录（`gradle/libs.versions.toml`），与方式一二选一。
 
 先登记：
 
@@ -58,10 +69,12 @@ dependencies {
 hdsl = "26.12.1"
 
 [libraries]
-hdsl = { group = "com.github.kkaHeng", name = "hdsl", version.ref = "hdsl" }
-hdsl-appcompat = { group = "com.github.kkaHeng", name = "hdsl-appcompat", version.ref = "hdsl" }
-hdsl-material = { group = "com.github.kkaHeng", name = "hdsl-material", version.ref = "hdsl" }
+hdsl = { group = "com.github.kkaHeng.hdsl", name = "hdsl", version.ref = "hdsl" }
+hdsl-appcompat = { group = "com.github.kkaHeng.hdsl", name = "hdsl-appcompat", version.ref = "hdsl" }
+hdsl-material = { group = "com.github.kkaHeng.hdsl", name = "hdsl-material", version.ref = "hdsl" }
 ```
+
+> 想用聚合包就把 group 改成 `com.github.kkaHeng`。
 
 再在模块的 `build.gradle` 里引用：
 
