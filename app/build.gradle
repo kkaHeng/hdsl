@@ -36,4 +36,6 @@ dependencies {
     implementation libs.material
 
     implementation project(":hdsl")
+    implementation project(":hdsl-appcompat")
+    implementation project(":hdsl-material")
 }

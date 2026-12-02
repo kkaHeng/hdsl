@@ -1,6 +1,7 @@
 package com.ahheng.hdsl.app;
 
 import android.content.res.ColorStateList;
+import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -12,6 +13,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
@@ -26,7 +29,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.ahheng.hdsl.HDSL;
+import com.ahheng.hdsl.material.MHDSL;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.progressindicator.BaseProgressIndicator;
+import com.google.android.material.slider.LabelFormatter;
+import com.google.android.material.textfield.TextInputLayout;
 import com.ahheng.hdsl.component.Component;
 import com.ahheng.hdsl.component.layout.RefLinear;
 import com.ahheng.hdsl.component.text.InputListener;
@@ -35,7 +43,7 @@ import com.ahheng.hdsl.md.Method;
 
 // HDSL Demo
 // 根是 Scroll，页面是一棵 add 出来的树，每一节展示一类组件或一种用法。
-public class MainActivity extends AppCompatActivity implements HDSL {
+public class MainActivity extends AppCompatActivity implements MHDSL {
 
     // 配色
     private static final int BG = 0xFFF4F5F7;
@@ -1004,6 +1012,687 @@ public class MainActivity extends AppCompatActivity implements HDSL {
                     }));
                 }));
 
+                // ============ 十六、AppCompat 组件 ============
+                page.add(card("十六、AppCompat 组件", body -> {
+                    body.add(note("A 前缀入口，补齐 AppCompat 的独有能力。"));
+
+                    // 文本：自动字号、复合图形着色、表情兼容
+                    body.add(Text(t -> {
+                        t.text("AText");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(10);
+                    }));
+                    body.add(AText(tv -> {
+                        tv.text("自动缩放文本");
+                        tv.textColor(PRIMARY);
+                        tv.typeface(Typeface.DEFAULT_BOLD);
+                        tv.gravity(Gravity.CENTER);
+                        tv.paddingDp(8);
+                        tv.background(round(0xFFE8F0FF, 8));
+                        tv.autoSize(12, 28, 2, TypedValue.COMPLEX_UNIT_SP);
+                        tv.compoundDrawableTint(PRIMARY);
+                        tv.compoundDrawableTintMode(PorterDuff.Mode.SRC_IN);
+                        tv.emojiCompat(true);
+                        tv.textSizeDp(20);
+                        tv.marginTopDp(4);
+                    }));
+
+                    body.add(note("autoSizeNone 关闭自动缩放，precomputedText 预排版避免布局期重复测量"));
+                    body.add(AText(tv -> {
+                        // 字号、字体要先定下来，预排版才能取到正确的排版参数
+                        tv.textSizeDp(14);
+                        tv.typeface(Typeface.DEFAULT_BOLD);
+                        tv.textColor(INK);
+                        tv.autoSize(12, 28, 2, TypedValue.COMPLEX_UNIT_SP);
+                        tv.autoSizeNone();
+                        tv.precomputedText("预排版文本，参数自动取自控件");
+                        tv.marginTopDp(4);
+                    }));
+
+                    // 按钮：全大写控制
+                    body.add(row(r -> {
+                        r.add(AButton(b -> {
+                            b.text("全大写");
+                            b.allCaps(true);
+                            b.textSizeDp(13);
+                            b.paddingDp(10);
+                            b.background(round(PRIMARY, 8));
+                            b.textColor(0xFFFFFFFF);
+                        }));
+                        r.add(AButton(b -> {
+                            b.text("原样大小写");
+                            b.allCaps(false);
+                            b.textSizeDp(13);
+                            b.paddingDp(10);
+                            b.marginLeftDp(8);
+                            b.background(round(LINE, 8));
+                            b.textColor(INK);
+                        }));
+                    }));
+
+                    // 输入框：内容接收
+                    body.add(AEdit(et -> {
+                        et.hint("AppCompat 输入框");
+                        et.textSizeDp(13);
+                        et.paddingDp(10);
+                        et.background(round(CARD, 8));
+                        et.marginTopDp(8);
+                        et.contentReceiver((view, payload) -> payload);
+                    }));
+
+                    // 复选框、单选框、可选中文本
+                    body.add(row(r -> {
+                        r.add(ACheck(cb -> {
+                            cb.text("复选框");
+                            cb.checked(true);
+                            cb.textSizeDp(13);
+                            cb.buttonTint(PRIMARY);
+                        }));
+                        r.add(ACheck(rb -> {
+                            rb.text("单选框");
+                            rb.checked(false);
+                            rb.textSizeDp(13);
+                            rb.marginLeftDp(16);
+                            rb.buttonTint(ACCENT);
+                        }));
+                    }));
+
+                    body.add(ARadio(rb -> {
+                        rb.text("Material 前的单选（ARadio）");
+                        rb.checked(true);
+                        rb.textSizeDp(13);
+                        rb.buttonTintMode(PorterDuff.Mode.SRC_IN);
+                        rb.marginTopDp(6);
+                    }));
+
+                    body.add(ACheckedText(ct -> {
+                        ct.text("可选中文本（点击切换）");
+                        ct.textSizeDp(13);
+                        ct.checked(true);
+                        ct.checkMarkTint(PRIMARY);
+                        ct.paddingDp(10);
+                        ct.background(round(0xFFE8F0FF, 8));
+                        ct.marginTopDp(6);
+                        ct.onClick(v -> ct.ref().toggle());
+                    }));
+
+                    // 开关
+                    body.add(Text(t -> {
+                        t.text("ASwitch");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(10);
+                    }));
+                    body.add(ASwitch(sw -> {
+                        sw.textOn("已开启");
+                        sw.textOff("已关闭");
+                        sw.checked(true);
+                        sw.showText(true);
+                        sw.textSizeDp(12);
+                        sw.trackTint(PRIMARY);
+                        sw.trackTintMode(PorterDuff.Mode.SRC_IN);
+                        sw.track(android.R.drawable.btn_default);
+                        sw.thumbTint(0xFFFFFFFF);
+                        sw.thumbTintMode(PorterDuff.Mode.SRC_IN);
+                        sw.thumb(android.R.drawable.btn_radio);
+                        sw.thumbTextPadding(dp(4));
+                        sw.thumbTextPaddingDp(4);
+                        sw.switchTextAppearance(android.R.style.TextAppearance_Small);
+                        sw.switchPaddingDp(8);
+                        sw.switchMinWidthDp(60);
+                        sw.switchTypeface(Typeface.DEFAULT_BOLD);
+                        sw.switchTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD);
+                        sw.splitTrack(true);
+                        sw.marginTopDp(4);
+                    }));
+
+                    // 图片与图标按钮
+                    body.add(Text(t -> {
+                        t.text("AImage / AImageButton");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(10);
+                    }));
+                    body.add(row(r -> {
+                        r.add(AImage(iv -> {
+                            iv.src(android.R.drawable.ic_menu_gallery);
+                            iv.imageTint(PRIMARY);
+                            iv.imageTintMode(PorterDuff.Mode.SRC_IN);
+                            iv.sizeDp(40);
+                            iv.scaleType(ImageView.ScaleType.CENTER_INSIDE);
+                        }));
+                        r.add(AImageButton(ib -> {
+                            ib.src(android.R.drawable.ic_menu_search);
+                            ib.imageTint(ACCENT);
+                            ib.backgroundTint(0xFFE8F0FF);
+                            ib.sizeDp(40);
+                            ib.marginLeftDp(8);
+                        }));
+                    }));
+
+                    // 下拉框
+                    body.add(Text(t -> {
+                        t.text("ASpinner / AAutoComplete");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(10);
+                    }));
+                    body.add(ASpinner(sp -> {
+                        sp.adapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                                new String[]{"选项一", "选项二", "选项三"}));
+                        sp.selection(0);
+                        sp.selection(0, false);
+                        sp.dropDownHorizontalOffset(dp(4));
+                        sp.dropDownVerticalOffset(dp(4));
+                        sp.dropDownWidth(dp(200));
+                        sp.onItemSelected(new AdapterView.OnItemSelectedListener() {
+                            @Override
+                            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                                toast("选中第 " + (position + 1) + " 项");
+                            }
+
+                            @Override
+                            public void onNothingSelected(AdapterView<?> parent) {}
+                        });
+                        sp.marginTopDp(4);
+                    }));
+                    body.add(AAutoComplete(ac -> {
+                        ac.hint("输入试试");
+                        ac.textSizeDp(13);
+                        ac.adapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line,
+                                new String[]{"HDSL", "AppCompat", "Material"}));
+                        ac.threshold(1);
+                        ac.thresholdAlwaysVisible();
+                        ac.dropDownWidth(dp(200));
+                        ac.dropDownHeight(dp(160));
+                        ac.dropDownBackground(android.R.drawable.editbox_background);
+                        ac.paddingDp(10);
+                        ac.background(round(CARD, 8));
+                        ac.marginTopDp(8);
+                    }));
+
+                    // 评分与拖动
+                    body.add(ARating(rb -> {
+                        rb.stars(5);
+                        rb.rating(3f);
+                        rb.stepSize(1f);
+                        rb.marginTopDp(8);
+                    }));
+                    body.add(ASeek(sb -> {
+                        sb.max(100);
+                        sb.progress(40);
+                        sb.thumbTint(PRIMARY);
+                        sb.marginTopDp(4);
+                    }));
+
+                    // 工具栏
+                    body.add(AToolbar(tb -> {
+                        tb.title("AppCompat 工具栏");
+                        tb.subtitle("副标题");
+                        tb.titleColor(INK);
+                        tb.subtitleColor(SUB);
+                        tb.navigationIcon(android.R.drawable.ic_menu_close_clear_cancel);
+                        tb.navigationContentDescription("返回");
+                        tb.navigationOnClick(v -> toast("点击了导航图标"));
+                        tb.titleMargin(0, 0, 0, 0);
+                        tb.titleMarginDp(0, 0, 0, 0);
+                        tb.titleMarginStart(0);
+                        tb.titleMarginStartDp(8);
+                        tb.titleMarginEnd(0);
+                        tb.titleMarginEndDp(0);
+                        tb.titleMarginTop(0);
+                        tb.titleMarginTopDp(0);
+                        tb.titleMarginBottom(0);
+                        tb.titleMarginBottomDp(0);
+                        tb.titleTextAppearance(android.R.style.TextAppearance_Medium);
+                        tb.subtitleTextAppearance(android.R.style.TextAppearance_Small);
+                        tb.logo(android.R.drawable.ic_menu_compass);
+                        tb.logoDescription("Logo");
+                        tb.popupTheme(android.R.style.Theme_Holo_Light);
+                        tb.background(round(0xFFE8F0FF, 8));
+                        tb.marginTopDp(10);
+                    }));
+                }));
+
+
+                // ============ 十七、Material 组件 ============
+                page.add(card("十七、Material 组件", body -> {
+                    body.add(note("M 前缀入口，补齐 Material 的独有能力。"));
+
+                    // 文本与按钮
+                    body.add(Text(t -> {
+                        t.text("MText / MButton");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(10);
+                    }));
+                    body.add(MText(tv -> {
+                        tv.text("Material 文本");
+                        tv.textSizeDp(15);
+                        tv.textColor(INK);
+                        tv.typeface(Typeface.DEFAULT_BOLD);
+                        tv.marginTopDp(2);
+                    }));
+                    body.add(row(r -> {
+                        r.add(MButton(b -> {
+                            b.text("实心");
+                            b.textSizeDp(13);
+                            b.textColor(0xFFFFFFFF);
+                            b.backgroundTint(PRIMARY);
+                            b.cornerRadiusDp(10);
+                            b.icon(android.R.drawable.ic_menu_add);
+                            b.iconSizeDp(16);
+                            b.iconPaddingDp(6);
+                            b.iconTint(0xFFFFFFFF);
+                            b.iconPadding(dp(6));
+                            b.iconSize(dp(16));
+                            b.iconGravity(MaterialButton.ICON_GRAVITY_START);
+                            b.cornerRadius(dp(10));
+                            b.strokeWidth(dp(1));
+                            b.marginTopDp(8);
+                        }));
+                        r.add(MButton(b -> {
+                            b.text("描边");
+                            b.textSizeDp(13);
+                            b.textColor(PRIMARY);
+                            b.backgroundTint(0xFFFFFFFF);
+                            b.cornerRadiusDp(10);
+                            b.strokeWidthDp(1);
+                            b.strokeColor(PRIMARY);
+                            b.rippleColor(0x333370FF);
+                            b.marginLeftDp(8);
+                            b.marginTopDp(8);
+                        }));
+                    }));
+
+                    // 输入框
+                    body.add(Text(t -> {
+                        t.text("MTextField");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MTextField(f -> {
+                        f.hint("Material 输入框");
+                        f.boxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+                        f.boxCornerRadiusDp(10);
+                        f.boxStrokeWidth(2);
+                        f.boxStrokeColor(PRIMARY);
+                        f.startIcon(android.R.drawable.ic_menu_edit);
+                        f.startIconTint(PRIMARY);
+                        f.helperText("这是辅助提示");
+                        f.helperTextEnabled(true);
+                        f.counterEnabled(true);
+                        f.counterMaxLength(20);
+                        f.hintEnabled(true);
+                        f.hintTextAppearance(android.R.style.TextAppearance_Small);
+                        f.hintMaxLines(1);
+                        f.hintColor(ColorStateList.valueOf(SUB));
+                        f.error("这是错误提示");
+                        f.errorEnabled(true);
+                        f.errorTextAppearance(android.R.style.TextAppearance_Small);
+                        f.clearError();
+                        // 模式必须先设，CUSTOM 会重置结束图标
+                        f.endIconMode(TextInputLayout.END_ICON_CUSTOM);
+                        f.endIcon(android.R.drawable.ic_menu_camera);
+                        f.endIconTint(SUB);
+                        f.boxCornerRadius(dp(10));
+                        f.boxBackgroundColor(CARD);
+                        f.marginTopDp(4);
+                        f.edit().setText("内容");
+                    }));
+                    body.add(MTextInputEdit(te -> {
+                        te.text("独立使用的输入框本体");
+                        te.textSizeDp(13);
+                        te.hint("提示");
+                        te.paddingDp(10);
+                        te.background(round(CARD, 8));
+                        te.layoutFocusedRectEnabled(true);
+                        te.marginTopDp(8);
+                    }));
+
+                    // 卡片
+                    body.add(Text(t -> {
+                        t.text("MCard");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MCard(c -> {
+                        c.cornerRadiusDp(12);
+                        c.strokeWidthDp(1);
+                        c.strokeColor(LINE);
+                        c.cardElevationDp(2);
+                        c.cardElevation(dp(2));
+                        c.cardBackground(CARD);
+                        c.cornerRadius(dp(12));
+                        c.strokeWidth(dp(1));
+                        c.checkable(true);
+                        c.checked(false);
+                        c.checkedIcon(android.R.drawable.checkbox_on_background);
+                        c.checkedIconTint(PRIMARY);
+                        c.onClick(v -> {
+                            c.ref().toggle();
+                            toast(c.ref().isChecked() ? "已选中" : "已取消");
+                        });
+                        c.paddingDp(14);
+                        c.marginTopDp(4);
+                        c.add(Text(tv -> {
+                            tv.text("可点击选中的卡片");
+                            tv.textSizeDp(13);
+                            tv.textColor(INK);
+                        }));
+                    }));
+
+                    // 纸片
+                    body.add(Text(t -> {
+                        t.text("MChip / MChipGroup");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MChipGroup(g -> {
+                        g.singleSelection(true);
+                        g.chipSpacingHorizontalDp(8);
+                        g.chipSpacingVerticalDp(8);
+                        g.chipSpacingHorizontal(dp(8));
+                        g.chipSpacingVertical(dp(8));
+                        g.marginTopDp(4);
+                        g.add(MChip(ch -> {
+                            ch.chipText("标签一");
+                            ch.checked(true);
+                            ch.chipBackgroundColor(0xFFE8F0FF);
+                            ch.chipCornerRadiusDp(16);
+                            ch.chipStrokeWidthDp(1);
+                            ch.chipStrokeColor(PRIMARY);
+                            ch.textColor(PRIMARY);
+                            ch.chipIcon(android.R.drawable.ic_menu_info_details);
+                            ch.chipIconTint(PRIMARY);
+                            ch.chipIconSize(dp(16));
+                            ch.chipIconVisible(true);
+                            ch.chipCornerRadius(dp(16));
+                            ch.chipStrokeWidth(dp(1));
+                            ch.chipMinHeight(dp(32));
+                            ch.chipStartPadding(dp(12));
+                            ch.chipEndPadding(dp(12));
+                            ch.chipCheckable(true);
+                        }));
+                        g.add(MChip(ch -> {
+                            ch.chipText("可关闭");
+                            ch.chipCornerRadiusDp(16);
+                            ch.chipBackgroundColor(0xFFF0F1F3);
+                            ch.textColor(INK);
+                            ch.closeIcon(android.R.drawable.ic_menu_close_clear_cancel);
+                            ch.closeIconTint(SUB);
+                            ch.closeIconSize(dp(14));
+                            ch.closeIconVisible(true);
+                            ch.onCloseClick(v -> toast("关闭被点击"));
+                        }));
+                    }));
+
+                    var chipGroup = MChipGroup(g -> {
+                        g.singleSelection(true);
+                        g.chipSpacingHorizontalDp(8);
+                        g.marginTopDp(8);
+                        g.add(MChip(ch -> {
+                            ch.chipText("甲");
+                            ch.chipCornerRadiusDp(16);
+                            ch.textColor(INK);
+                        }));
+                        g.add(MChip(ch -> {
+                            ch.chipText("乙");
+                            ch.chipCornerRadiusDp(16);
+                            ch.textColor(INK);
+                        }));
+                    });
+                    body.add(chipGroup);
+                    body.add(row(r -> {
+                        r.add(AButton(b -> {
+                            b.text("选中甲");
+                            b.allCaps(false);
+                            b.textSizeDp(12);
+                            b.paddingDp(8);
+                            b.background(round(0xFFE8F0FF, 8));
+                            b.textColor(PRIMARY);
+                            b.onClick(v -> chipGroup.ref().check(
+                                    chipGroup.ref().getChildAt(0).getId()));
+                        }));
+                        r.add(AButton(b -> {
+                            b.text("清除");
+                            b.allCaps(false);
+                            b.textSizeDp(12);
+                            b.paddingDp(8);
+                            b.marginLeftDp(8);
+                            b.background(round(LINE, 8));
+                            b.textColor(INK);
+                            b.onClick(v -> chipGroup.ref().clearCheck());
+                        }));
+                    }));
+
+                    // 进度
+                    body.add(Text(t -> {
+                        t.text("MCircularProgress / MLinearProgress");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(row(r -> {
+                        r.add(MCircularProgress(p -> {
+                            p.progress(65);
+                            p.trackThicknessDp(4);
+                            p.indicatorColor(PRIMARY);
+                            p.trackColor(0xFFE8F0FF);
+                            p.indicatorTrackGap(2);
+                            p.trackCornerRadius(dp(2));
+                            p.sizeDp(44);
+                        }));
+                        r.add(MLinearProgress(p -> {
+                            p.progress(45);
+                            p.trackThicknessDp(6);
+                            p.indicatorColor(ACCENT);
+                            p.trackColor(0xFFE8F0FF);
+                            p.trackCornerRadius(dp(3));
+                            p.marginLeftDp(16);
+                            p.widthDp(160);
+                        }));
+                    }));
+
+                    // 进度指示器全属性
+                    body.add(Text(t -> {
+                        t.text("MProgress 全部属性");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MLinearProgress(p -> {
+                        p.progress(70);
+                        p.indeterminate(false);
+                        p.trackThickness(dp(8));
+                        p.indicatorColor(PRIMARY, ACCENT);
+                        p.trackColor(0xFFE8F0FF);
+                        p.trackCornerRadius(dp(4));
+                        p.indicatorTrackGap(dp(2));
+                        p.showAnimationBehavior(BaseProgressIndicator.SHOW_OUTWARD);
+                        p.hideAnimationBehavior(BaseProgressIndicator.HIDE_OUTWARD);
+                        p.visibility(true);
+                        p.marginTopDp(6);
+                    }));
+
+                    // 应用栏
+                    body.add(Text(t -> {
+                        t.text("MAppBar");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(note("AppBarLayout 的折叠行为依赖 CoordinatorLayout，这里单独使用只看属性效果"));
+                    body.add(MAppBar(ab -> {
+                        ab.expanded(true, false);
+                        ab.statusBarForegroundColor(0x223370FF);
+                        ab.paddingDp(10);
+                        ab.minHeightDp(64);
+                        ab.background(round(0xFFE8F0FF, 10));
+                        ab.marginTopDp(4);
+                        ab.add(Text(tv -> {
+                            tv.text("位于 AppBarLayout 内的内容");
+                            tv.textSizeDp(12);
+                            tv.textColor(SUB);
+                            tv.gravity(Gravity.CENTER);
+                            tv.heightDp(44);
+                        }));
+                    }));
+
+                    // 浮动按钮
+                    body.add(Text(t -> {
+                        t.text("MFab / MExtendedFab");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(row(r -> {
+                        r.add(MFab(f -> {
+                            f.src(android.R.drawable.ic_input_add);
+                            f.backgroundTint(PRIMARY);
+                            f.imageTint(0xFFFFFFFF);
+                            f.cornerRadiusDp(14);
+                            f.cornerRadius(dp(14));
+                            f.size(FloatingActionButton.SIZE_NORMAL);
+                            f.onClick(v -> toast("浮动按钮"));
+                        }));
+                        r.add(MExtendedFab(f -> {
+                            f.text("展开按钮");
+                            f.icon(android.R.drawable.ic_menu_share);
+                            f.extended(true);
+                            f.backgroundTint(ACCENT);
+                            f.textColor(0xFFFFFFFF);
+                            f.iconTint(0xFFFFFFFF);
+                            f.cornerRadiusDp(14);
+                            f.marginLeftDp(12);
+                        }));
+                    }));
+
+                    // 形状图片
+                    body.add(Text(t -> {
+                        t.text("MShapeImage");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MShapeImage(iv -> {
+                        iv.src(android.R.drawable.ic_menu_camera);
+                        iv.cornerRadiusDp(16);
+                        iv.strokeWidthDp(2);
+                        iv.strokeColor(PRIMARY);
+                        iv.strokeColor(ColorStateList.valueOf(PRIMARY));
+                        iv.cornerRadius(dp(16));
+                        iv.strokeWidth(dp(2));
+                        iv.contentPadding(dp(6), dp(6), dp(6), dp(6));
+                        iv.contentPaddingDp(6, 6, 6, 6);
+                        iv.imageTint(PRIMARY);
+                        iv.sizeDp(56);
+                        iv.marginTopDp(4);
+                    }));
+
+                    // 工具栏与折叠栏
+                    body.add(Text(t -> {
+                        t.text("MToolbar / MCollapsingToolbar");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MToolbar(tb -> {
+                        tb.title("Material 工具栏");
+                        tb.titleCentered(true);
+                        tb.titleColor(INK);
+                        tb.navigationIcon(android.R.drawable.ic_menu_close_clear_cancel);
+                        tb.navigationIconTint(PRIMARY);
+                        tb.subtitle("副标题");
+                        tb.subtitleCentered(true);
+                        tb.subtitleCentered();
+                        tb.logoScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                        tb.logoAdjustViewBounds(true);
+                        tb.background(round(0xFFE8F0FF, 10));
+                        tb.marginTopDp(4);
+                    }));
+                    body.add(MCollapsingToolbar(ct -> {
+                        ct.title("折叠标题");
+                        ct.titleEnabled(true);
+                        ct.collapsedTitleGravity(Gravity.CENTER);
+                        ct.expandedTitleGravity(Gravity.CENTER);
+                        ct.collapsedTitleColor(INK);
+                        ct.expandedTitleColor(SUB);
+                        ct.contentScrimColor(0xFFE8F0FF);
+                        ct.statusBarScrimColor(PRIMARY);
+                        ct.heightDp(120);
+                        ct.paddingDp(14);
+                        ct.background(round(0xFFE8F0FF, 10));
+                        ct.marginTopDp(8);
+                        ct.add(Text(tv -> {
+                            tv.text("折叠栏内的内容区域");
+                            tv.textSizeDp(12);
+                            tv.textColor(SUB);
+                            tv.gravity(Gravity.BOTTOM);
+                            tv.heightDp(90);
+                        }));
+                    }));
+
+                    // 开关、勾选、滑块
+                    body.add(Text(t -> {
+                        t.text("MSwitch / MCheck / MRadio / MSlider");
+                        t.textSizeDp(13);
+                        t.textColor(SUB);
+                        t.marginTopDp(12);
+                    }));
+                    body.add(MSwitch(sw -> {
+                        sw.textOn("启用");
+                        sw.textOff("停用");
+                        sw.checked(true);
+                        sw.textSizeDp(12);
+                        sw.trackTint(PRIMARY);
+                        sw.marginTopDp(4);
+                    }));
+                    body.add(MCheck(cb -> {
+                        cb.text("Material 复选框");
+                        cb.checked(true);
+                        cb.textSizeDp(13);
+                        cb.buttonTint(PRIMARY);
+                        cb.marginTopDp(4);
+                    }));
+                    body.add(MRadio(rb -> {
+                        rb.text("Material 单选框");
+                        rb.checked(true);
+                        rb.textSizeDp(13);
+                        rb.buttonTint(ACCENT);
+                        rb.marginTopDp(4);
+                    }));
+
+                    Component<TextView, RefText<TextView, ?>> sliderEcho = Text(tv -> {
+                        tv.text("滑块值：0.50");
+                        tv.textSizeDp(12);
+                        tv.textColor(SUB);
+                        tv.marginTopDp(4);
+                    });
+                    body.add(MSlider(s -> {
+                        s.value(0.5f);
+                        s.valueFrom(0f);
+                        s.valueTo(1f);
+                        s.centered(false);
+                        s.labelBehavior(LabelFormatter.LABEL_WITHIN_BOUNDS);
+                        s.trackActiveTint(ColorStateList.valueOf(PRIMARY));
+                        s.trackInactiveTint(ColorStateList.valueOf(0xFFE8F0FF));
+                        s.thumbTint(ColorStateList.valueOf(PRIMARY));
+                        s.trackCornerSize(dp(4));
+                        s.labelFormatter(value -> String.format("%.0f%%", value * 100));
+                        s.clearOnValueChange();
+                        s.marginTopDp(8);
+                        s.onValueChange((bar, value, fromUser) ->
+                                sliderEcho.ref().setText(String.format("滑块值：%.2f", value)));
+                    }));
+                    body.add(sliderEcho);
+                }));
+
+
                 // ============ 页脚 ============
                 page.add(Text(foot -> {
                     foot.text("MIT License · 阿恒");
@@ -1098,6 +1787,11 @@ public class MainActivity extends AppCompatActivity implements HDSL {
         g.setColor(color);
         g.setCornerRadius(radiusDp * getResources().getDisplayMetrics().density + 0.5f);
         return g;
+    }
+
+    // 轻提示
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
 
     // dp 转像素

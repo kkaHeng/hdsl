@@ -1,0 +1,46 @@
+plugins {
+    alias(libs.plugins.android.library)
+    id 'maven-publish'
+}
+
+android {
+    namespace 'com.ahheng.hdsl.material'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 21
+        versionName project.findProperty('version.name')
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
+}
+
+dependencies {
+    api project(':hdsl')
+    api project(':hdsl-appcompat')
+    api libs.material
+}
+
+group = 'com.github.kkaHeng'
+
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+                groupId = 'com.github.kkaHeng'
+                artifactId = 'hdsl-material'
+                version = project.findProperty('version.name') ?: '26.11.2'
+            }
+        }
+    }
+}

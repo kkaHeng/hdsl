@@ -18,3 +18,5 @@ rootProject.name = "HDSL"
 
 include(":app")
 include(":hdsl")
+include(":hdsl-appcompat")
+include(":hdsl-material")
