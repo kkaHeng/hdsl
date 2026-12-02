@@ -22,6 +22,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.ahheng.hdsl.HDSL;
 import com.ahheng.hdsl.component.Component;
@@ -48,7 +51,7 @@ public class MainActivity extends AppCompatActivity implements HDSL {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
 
-        setContentView(Scroll(root -> {
+        var content = Scroll(root -> {
             root.size(-1, -1);
             root.fill();
             root.smoothScroll(true);
@@ -1011,7 +1014,14 @@ public class MainActivity extends AppCompatActivity implements HDSL {
                     foot.marginBottomDp(24);
                 }));
             }));
-        }).get());
+        }).get();
+        // 系统栏内边距由 insets 回调填充，避免内容顶进状态栏
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        setContentView(content);
     }
 
     // ============ 构件 ============

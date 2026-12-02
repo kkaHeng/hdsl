@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'com.ahheng.hdsl.app'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.ahheng.hdsl.app'
         minSdk 23
-        targetSdk 34
+        targetSdk 36
         versionName project.findProperty('version.name')
         versionCode project.findProperty('version.code').toInteger()
     }
@@ -31,6 +31,7 @@ android {
 }
 
 dependencies {
+    implementation libs.androidx.core
     implementation libs.androidx.appcompat
     implementation libs.material
 
