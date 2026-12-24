@@ -38,13 +38,13 @@ dependencyResolutionManagement {
 ```gradle
 dependencies {
     // 基础控件
-    implementation 'com.github.kkaHeng.hdsl:hdsl:26.12.1'
+    implementation 'com.github.kkaHeng.hdsl:hdsl:26.12.2'
 
     // 需要 AppCompat 控件时加
-    implementation 'com.github.kkaHeng.hdsl:hdsl-appcompat:26.12.1'
+    implementation 'com.github.kkaHeng.hdsl:hdsl-appcompat:26.12.2'
 
     // 需要 Material 控件时加（已包含前两个，可单独引入）
-    implementation 'com.github.kkaHeng.hdsl:hdsl-material:26.12.1'
+    implementation 'com.github.kkaHeng.hdsl:hdsl-material:26.12.2'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.12.1'
+    implementation 'com.github.kkaHeng:hdsl:26.12.2'
 }
 ```
 
@@ -66,7 +66,7 @@ dependencies {
 
 ```toml
 [versions]
-hdsl = "26.12.1"
+hdsl = "26.12.2"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng.hdsl", name = "hdsl", version.ref = "hdsl" }
@@ -356,7 +356,9 @@ public class MainActivity extends AppCompatActivity implements HDSL {
 
 ## 许可证
 
-MIT License
+MIT + NO CLAUDE License (MITNC-1.0)
+
+除 Anthropic 及其关联方外，可按 MIT 式宽松条款使用、修改和分发。完整条款见 [LICENSE](LICENSE)。
 
 ## 联系方式
 

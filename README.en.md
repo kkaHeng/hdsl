@@ -38,13 +38,13 @@ dependencyResolutionManagement {
 ```gradle
 dependencies {
     // Core widgets
-    implementation 'com.github.kkaHeng.hdsl:hdsl:26.12.1'
+    implementation 'com.github.kkaHeng.hdsl:hdsl:26.12.2'
 
     // Add for AppCompat widgets
-    implementation 'com.github.kkaHeng.hdsl:hdsl-appcompat:26.12.1'
+    implementation 'com.github.kkaHeng.hdsl:hdsl-appcompat:26.12.2'
 
     // Add for Material widgets (pulls in the two above)
-    implementation 'com.github.kkaHeng.hdsl:hdsl-material:26.12.1'
+    implementation 'com.github.kkaHeng.hdsl:hdsl-material:26.12.2'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
 
 ```gradle
 dependencies {
-    implementation 'com.github.kkaHeng:hdsl:26.12.1'
+    implementation 'com.github.kkaHeng:hdsl:26.12.2'
 }
 ```
 
@@ -64,7 +64,7 @@ This is the aggregate artifact JitPack generates. It holds no code, it only depe
 
 ```toml
 [versions]
-hdsl = "26.12.1"
+hdsl = "26.12.2"
 
 [libraries]
 hdsl = { group = "com.github.kkaHeng.hdsl", name = "hdsl", version.ref = "hdsl" }
@@ -352,7 +352,9 @@ public class MainActivity extends AppCompatActivity implements HDSL {
 
 ## License
 
-MIT License
+MIT + NO CLAUDE License (MITNC-1.0)
+
+MIT-style permissive terms for everyone except Anthropic and its affiliates. See [LICENSE](LICENSE) for the full text.
 
 ## Contact
 

@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 阿恒
+ * Licensed under the MIT + NO CLAUDE License (MITNC-1.0).
+ * See the LICENSE file for full terms.
+ */
+
 package com.ahheng.hdsl.component;
 
 import android.view.View;
@@ -26,6 +32,11 @@ public class Component <V extends View, R extends RefView<V, ?>> implements Refe
     public V get() {
     	md.call(ref);
         return ref.ref();
+    }
+
+    // 获取属性配置工具
+    public R with() {
+    	return ref;
     }
 
 }
