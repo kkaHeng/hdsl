@@ -1695,7 +1695,7 @@ public class MainActivity extends AppCompatActivity implements MHDSL {
 
                 // ============ 页脚 ============
                 page.add(Text(foot -> {
-                    foot.text("MIT License · 阿恒");
+                    foot.text("MITNC-1.0 · 阿恒");
                     foot.textSizeDp(12);
                     foot.textColor(SUB);
                     foot.gravity(Gravity.CENTER);
